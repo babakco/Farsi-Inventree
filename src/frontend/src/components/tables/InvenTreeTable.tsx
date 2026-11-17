@@ -1242,7 +1242,10 @@ export function InvenTreeTableInternal<T extends Record<string, any>>({
         page: Math.max(1, tableState.page),
         onPageChange: tableState.setPage,
         recordsPerPageOptions: PAGE_SIZES,
-        onRecordsPerPageChange: updatePageSize
+        onRecordsPerPageChange: updatePageSize,
+        recordsPerPageLabel: isJalaliLocale()
+          ? 'تعداد رکورد در هر صفحه'
+          : undefined
       };
 
       // Pagination text must exclude any nested (child) rows
@@ -1339,9 +1342,6 @@ export function InvenTreeTableInternal<T extends Record<string, any>>({
               rowStyle={tableProps.rowStyle}
               rowExpansion={rowExpansion}
               fetching={isFetching}
-              recordsPerPageLabel={
-                isJalaliLocale() ? 'تعداد رکورد در هر صفحه' : undefined
-              }
               noRecordsText={missingRecordsText}
               records={displayRecords}
               storeColumnsKey={cacheKey}
