@@ -308,11 +308,11 @@ export const JalaliDateInput = forwardRef<HTMLInputElement, JalaliDateInputProps
               <Group gap='xs' wrap='nowrap'>
                 {clearable && (
                   <Button size='xs' variant='subtle' color='red' onClick={clearAll}>
-                    {t`Clear`}
+                    {t`پاک کردن`}
                   </Button>
                 )}
                 <Button size='xs' variant='light' onClick={goToday}>
-                  {t`Today`}
+                  {t`امروز`}
                 </Button>
               </Group>
             </Group>
