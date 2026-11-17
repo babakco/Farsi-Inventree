@@ -1,6 +1,6 @@
 import { i18n } from '@lingui/core';
 import { I18nProvider } from '@lingui/react';
-import { LoadingOverlay, Text } from '@mantine/core';
+import { DirectionProvider, LoadingOverlay, Text } from '@mantine/core';
 import { type JSX, useEffect, useRef, useState } from 'react';
 
 import { useStoredTableState } from '@lib/states/StoredTableState';
@@ -12,6 +12,20 @@ import { useServerApiState } from '../states/ServerApiState';
 import { fetchGlobalStates } from '../states/states';
 
 export const defaultLocale = 'en';
+
+/*
+ * Locales which require right-to-left (RTL) layout direction.
+ * Added as part of the Persian (fa) localization patch.
+ */
+export const RTL_LOCALES: string[] = ['fa', 'ar', 'he'];
+
+// Apply document-level direction and language (used by CSS logical properties)
+function applyDocumentDirection(locale: string | null) {
+  const base = (locale || defaultLocale).split('-')[0];
+  const rtl = RTL_LOCALES.includes(base);
+  document.documentElement.dir = rtl ? 'rtl' : 'ltr';
+  document.documentElement.lang = base;
+}
 
 /*
  * Function which returns a record of supported languages.
@@ -178,7 +192,15 @@ export function LanguageContext({
 
   // only render the i18n Provider if the locales are fully activated, otherwise we end
   // up with an error in the browser console
-  return <I18nProvider i18n={i18n}>{children}</I18nProvider>;
+  const isRTL = RTL_LOCALES.includes(
+    (activeLocale || defaultLocale).split('-')[0]
+  );
+
+  return (
+    <DirectionProvider direction={isRTL ? 'rtl' : 'ltr'}>
+      <I18nProvider i18n={i18n}>{children}</I18nProvider>
+    </DirectionProvider>
+  );
 }
 
 // This function is used to determine the locale to activate based on the prioritization rules.
@@ -195,6 +217,9 @@ export async function activateLocale(locale: string | null) {
   }
 
   const localeDir = locale.split('-')[0]; // Extract the base locale (e.g., 'en' from 'en-US')
+
+  // Set html[dir] / html[lang] for CSS logical properties (RTL patch)
+  applyDocumentDirection(locale);
 
   try {
     const { messages } = await import(`../locales/${localeDir}/messages.ts`);

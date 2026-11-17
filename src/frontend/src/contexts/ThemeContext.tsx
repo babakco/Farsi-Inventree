@@ -33,6 +33,9 @@ export function ThemeContext({
       white: userTheme.whiteColor,
       black: userTheme.blackColor,
       defaultRadius: userTheme.radius,
+      // Persian font (fa localization patch)
+      fontFamily: "'Vazirmatn', 'Segoe UI', Tahoma, sans-serif",
+      headings: { fontFamily: "'Vazirmatn', 'Segoe UI', Tahoma, sans-serif" },
       breakpoints: {
         xs: '30em',
         sm: '48em',

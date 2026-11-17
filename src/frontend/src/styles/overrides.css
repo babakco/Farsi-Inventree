@@ -47,3 +47,41 @@
   transform: rotate(180deg);
   white-space: nowrap;
 }
+
+/* =====================================================================
+ * Persian (fa) localization patch: Vazirmatn font + RTL adjustments
+ * ===================================================================== */
+
+/* Vazirmatn as global font family (overrides Mantine theme vars) */
+:root {
+  --mantine-font-family: 'Vazirmatn', 'Segoe UI', Tahoma, sans-serif;
+  --mantine-font-family-headings: 'Vazirmatn', 'Segoe UI', Tahoma, sans-serif;
+}
+
+body {
+  font-family: 'Vazirmatn', 'Segoe UI', Tahoma, sans-serif;
+}
+
+/* Code-like content keeps LTR direction for correct rendering */
+pre,
+code,
+.mantine-Code,
+.mantine-CodeRoot,
+kbd {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+/* Numeric/codes columns in tables stay LTR */
+td.mono,
+td.ltr,
+.mono {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+/* Numbers remain Latin digits rendered LTR inside RTL text */
+input,
+textarea {
+  unicode-bidi: plaintext;
+}

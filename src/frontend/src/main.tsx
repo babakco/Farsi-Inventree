@@ -1,3 +1,8 @@
+// Vazirmatn font (fa localization patch)
+import '@fontsource/vazirmatn/400.css';
+import '@fontsource/vazirmatn/500.css';
+import '@fontsource/vazirmatn/700.css';
+
 import '@mantine/carousel/styles.css';
 import '@mantine/charts/styles.css';
 import '@mantine/core/styles.css';
