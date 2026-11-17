@@ -6,7 +6,7 @@ import customParseFormat from 'dayjs/plugin/customParseFormat';
 import { memo, useCallback, useId, useMemo } from 'react';
 import type { FieldValues, UseControllerReturn } from 'react-hook-form';
 
-import { isJalaliLocale } from '../../defaults/jalali';
+import { isJalaliLocale } from '../../../defaults/jalali';
 import JalaliDateInput from './JalaliDateInput';
 
 dayjs.extend(customParseFormat);

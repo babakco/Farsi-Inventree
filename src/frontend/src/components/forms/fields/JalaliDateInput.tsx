@@ -17,18 +17,17 @@ import {
   TextInput,
   UnstyledButton
 } from '@mantine/core';
-import jalaali from 'jalaali-js';
+import {
+  jalaaliMonthLength,
+  toGregorian,
+  toJalaali
+} from 'jalaali-js';
 import { forwardRef, useCallback, useMemo, useState } from 'react';
 
-import {
-  JALALI_MONTHS,
-  JALALI_WEEKDAYS,
-  fromJalaliString,
-  toJalaliString
-} from '../../defaults/jalali';
+import { JALALI_MONTHS, JALALI_WEEKDAYS, toJalaliString } from '../../../defaults/jalali';
 
 interface JalaliDateInputProps {
-  value: Date | null;
+  value?: Date | null;
   onChange: (value: Date | null) => void;
   clearable?: boolean;
   placeholder?: string;
@@ -68,7 +67,7 @@ export const JalaliDateInput = forwardRef<HTMLInputElement, JalaliDateInputProps
     // View state: Jalali year / month being browsed
     const initialView = useMemo(() => {
       const base = value ?? new Date();
-      const j = jalaali.toJalaali(base);
+      const j = toJalaali(base);
       return { jy: j.jy, jm: j.jm };
     }, []);
     const [view, setView] = useState(initialView);
@@ -86,7 +85,7 @@ export const JalaliDateInput = forwardRef<HTMLInputElement, JalaliDateInputProps
     // Apply the currently browsed day as selection
     const selectDay = useCallback(
       (jd: number) => {
-        const g = jalaali.toGregorian(view.jy, view.jm, jd);
+        const g = toGregorian(view.jy, view.jm, jd);
         const base = new Date(g.gy, g.gm - 1, g.gd);
         if (withTime && value) {
           base.setHours(value.getHours(), value.getMinutes(), value.getSeconds(), 0);
@@ -102,7 +101,7 @@ export const JalaliDateInput = forwardRef<HTMLInputElement, JalaliDateInputProps
 
     const goToday = useCallback(() => {
       const now = new Date();
-      const j = jalaali.toJalaali(now);
+      const j = toJalaali(now);
       setView({ jy: j.jy, jm: j.jm });
       onChange(now);
       setOpened(false);
@@ -114,13 +113,13 @@ export const JalaliDateInput = forwardRef<HTMLInputElement, JalaliDateInputProps
     }, [onChange]);
 
     // Selected / today markers in Jalali coordinates
-    const selectedJ = useMemo(() => (value ? jalaali.toJalaali(value) : null), [value]);
-    const todayJ = useMemo(() => jalaali.toJalaali(new Date()), []);
+    const selectedJ = useMemo(() => (value ? toJalaali(value) : null), [value]);
+    const todayJ = useMemo(() => toJalaali(new Date()), []);
 
     // Build the day grid
     const cells = useMemo(() => {
-      const daysInMonth = jalaali.jalaaliMonthLength(view.jy, view.jm);
-      const g = jalaali.toGregorian(view.jy, view.jm, 1);
+      const daysInMonth = jalaaliMonthLength(view.jy, view.jm);
+      const g = toGregorian(view.jy, view.jm, 1);
       const firstWeekday = (new Date(g.gy, g.gm - 1, g.gd).getDay() + 1) % 7; // Saturday = 0
       const cells: (number | null)[] = [];
       for (let i = 0; i < firstWeekday; i++) {

@@ -2,7 +2,11 @@
  * Jalali (Persian / Shamsi) calendar helpers — LADtelecom fa patch.
  * Uses jalaali-js for accurate conversion between Gregorian and Jalali.
  */
-import jalaali from 'jalaali-js';
+import {
+  isValidJalaaliDate,
+  toGregorian,
+  toJalaali
+} from 'jalaali-js';
 
 import { useLocalState } from '../states/LocalState';
 import { useServerApiState } from '../states/ServerApiState';
@@ -53,7 +57,7 @@ export function toJalaliString(
   if (!date || Number.isNaN(date.getTime())) {
     return '';
   }
-  const j = jalaali.toJalaali(date);
+  const j = toJalaali(date);
   let out = `${j.jy}/${pad(j.jm)}/${pad(j.jd)}`;
   if (withTime) {
     out += ` ${pad(date.getHours())}:${pad(date.getMinutes())}`;
@@ -76,10 +80,10 @@ export function fromJalaliString(value: string): Date | null {
   const jy = Number(m[1]);
   const jm = Number(m[2]);
   const jd = Number(m[3]);
-  if (!jalaali.isValidJalaaliDate(jy, jm, jd)) {
+  if (!isValidJalaaliDate(jy, jm, jd)) {
     return null;
   }
-  const g = jalaali.toGregorian(jy, jm, jd);
+  const g = toGregorian(jy, jm, jd);
   return new Date(g.gy, g.gm - 1, g.gd);
 }
 
