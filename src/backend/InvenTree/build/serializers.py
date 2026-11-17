@@ -54,6 +54,7 @@ from stock.serializers import (
 )
 from stock.status_codes import StockStatus
 from users.serializers import OwnerSerializer, UserSerializer
+from taggit.serializers import TagListSerializerField
 
 from .models import Build, BuildItem, BuildLine
 from .status_codes import BuildStatus

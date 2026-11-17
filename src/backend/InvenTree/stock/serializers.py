@@ -44,6 +44,7 @@ from InvenTree.serializers import (
 from InvenTree.tasks import batch_offload_tasks
 from plugin.base.event.events import batch_events
 from users.serializers import UserSerializer
+from taggit.serializers import TagListSerializerField
 
 from .models import StockItem, StockItemTestResult, StockLocation, StockLocationType
 
@@ -464,6 +465,7 @@ class StockItemSerializer(
         write_only=True,
         required=False,
         allow_null=True,
+        label=_('Serial numbers'),
         help_text=_('Enter serial numbers for new items'),
     )
 

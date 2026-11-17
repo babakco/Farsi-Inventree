@@ -26,6 +26,7 @@ from InvenTree.serializers import (
     OptionalField,
     apply_duplicate_copy_options,
 )
+from taggit.serializers import TagListSerializerField
 
 from .models import (
     Address,
@@ -225,6 +226,14 @@ class CompanySerializer(
 @register_importer()
 class ContactSerializer(DataImportExportSerializerMixin, InvenTreeModelSerializer):
     """Serializer class for the Contact model."""
+    company = serializers.PrimaryKeyRelatedField(
+        queryset=Company.objects.all(), label=_('Company')
+    )
+    name = serializers.CharField(label=_('Name'))
+    phone = serializers.CharField(label=_('Phone'), required=False, allow_blank=True)
+    email = serializers.EmailField(label=_('Email'), required=False, allow_blank=True)
+    role = serializers.CharField(label=_('Role'), required=False, allow_blank=True)
+
 
     class Meta:
         """Metaclass options."""

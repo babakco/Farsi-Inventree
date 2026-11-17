@@ -458,7 +458,7 @@ def enable_tags_filter(default: bool = False):
     """
     return InvenTree.serializers.OptionalField(
         serializer_class=TagListSerializerField,
-        serializer_kwargs={'required': False},
+        serializer_kwargs={'required': False, 'label': _('Tags')},
         default_include=default,
         filter_name='tags',
         prefetch_fields=['tags', 'tagged_items', 'tagged_items__tag'],

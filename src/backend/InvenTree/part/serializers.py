@@ -33,6 +33,7 @@ from InvenTree.serializers import OptionalField, TreePathSerializer
 from pricing.models import PartPricing
 from pricing.serializers import PartSalePriceSerializer
 from users.serializers import UserSerializer
+from taggit.serializers import TagListSerializerField
 
 from .models import (
     BomItem,
@@ -167,6 +168,7 @@ class CategorySerializer(
         required=False,
         allow_blank=True,
         allow_null=True,
+        label=_('Icon'),
         help_text=_('Icon (optional)'),
         max_length=100,
     )
@@ -199,7 +201,7 @@ class CategoryTreeSerializer(InvenTree.serializers.InvenTreeModelSerializer):
     subcategories = serializers.IntegerField(label=_('Subcategories'), read_only=True)
 
     icon = serializers.CharField(
-        required=False, allow_blank=True, help_text=_('Icon (optional)'), max_length=100
+        required=False, allow_blank=True, label=_('Icon'), help_text=_('Icon (optional)'), max_length=100
     )
 
     @staticmethod
@@ -753,6 +755,7 @@ class PartSerializer(
         required=False,
         allow_null=True,
         source='responsible_owner',
+        label=_('Responsible'),
     )
 
     creation_user = serializers.PrimaryKeyRelatedField(

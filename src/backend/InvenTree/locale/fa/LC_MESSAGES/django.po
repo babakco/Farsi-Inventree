@@ -13738,3 +13738,15 @@ msgstr "یک توکن API جدید با نام '{name}' برای حساب شما
 
 msgid "API Token Issued"
 msgstr "توکن API صادر شد"
+
+msgid "Serial numbers"
+msgstr "شماره سریال‌ها"
+
+msgid "Group ids"
+msgstr "شناسه گروه‌ها"
+
+msgid "Role"
+msgstr "سمت"
+
+msgid "Phone"
+msgstr "تلفن"

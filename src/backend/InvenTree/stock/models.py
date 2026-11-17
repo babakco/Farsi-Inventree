@@ -1370,6 +1370,7 @@ class StockItem(
 
     status = InvenTreeCustomStatusModelField(
         default=StockStatus.OK.value,
+        verbose_name=_('Status'),
         status_class=StockStatus,
         choices=StockStatus.items(),
         validators=[MinValueValidator(0)],

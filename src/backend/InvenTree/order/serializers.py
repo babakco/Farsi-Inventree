@@ -56,6 +56,7 @@ from part.serializers import PartBriefSerializer
 from plugin.base.event.events import batch_events
 from stock.status_codes import StockStatus
 from users.serializers import OwnerSerializer, UserSerializer
+from taggit.serializers import TagListSerializerField
 
 
 class TotalPriceMixin(serializers.Serializer):

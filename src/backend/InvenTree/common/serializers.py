@@ -37,6 +37,7 @@ from InvenTree.serializers import (
 )
 from plugin import registry as plugin_registry
 from users.serializers import OwnerSerializer, UserSerializer
+from taggit.serializers import TagListSerializerField
 
 
 @extend_schema_field(OpenApiTypes.STR)
