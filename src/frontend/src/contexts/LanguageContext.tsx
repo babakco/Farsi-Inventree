@@ -110,6 +110,12 @@ export function LanguageContext({
   >('loading');
   const isMounted = useRef(true);
 
+  // Keep html[dir] / html[lang] in sync with the actually-active locale
+  // (RTL patch: single source of truth = activeLocale state)
+  useEffect(() => {
+    applyDocumentDirection(activeLocale);
+  }, [activeLocale]);
+
   useEffect(() => {
     isMounted.current = true;
 
@@ -221,9 +227,6 @@ export async function activateLocale(locale: string | null) {
   }
 
   const localeDir = locale.split('-')[0]; // Extract the base locale (e.g., 'en' from 'en-US')
-
-  // Set html[dir] / html[lang] for CSS logical properties (RTL patch)
-  applyDocumentDirection(locale);
 
   try {
     const { messages } = await import(`../locales/${localeDir}/messages.ts`);
