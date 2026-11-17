@@ -17,6 +17,8 @@ import {
   Tooltip
 } from '@mantine/core';
 import { DateInput, type DateValue } from '@mantine/dates';
+import { isJalaliLocale } from '../../defaults/jalali';
+import JalaliDateInput from '../forms/fields/JalaliDateInput';
 import { useQuery } from '@tanstack/react-query';
 import dayjs from 'dayjs';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -270,7 +272,14 @@ export function FilterElement({
         />
       );
     case 'date':
-      return (
+      return isJalaliLocale() ? (
+        <JalaliDateInput
+          aria-label={`date-filter-${filterName}`}
+          label={brief ? undefined : t`Value`}
+          placeholder={t`Select date value`}
+          onChange={setDateValue}
+        />
+      ) : (
         <DateInput
           aria-label={`date-filter-${filterName}`}
           label={brief ? undefined : t`Value`}

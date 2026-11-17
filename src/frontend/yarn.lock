@@ -1415,6 +1415,7 @@ __metadata:
     embla-carousel-react: "npm:^8.6.0"
     fuse.js: "npm:^7.4.2"
     html5-qrcode: "npm:^2.3.8"
+    jalaali-js: "npm:^2.0.1"
     mantine-contextmenu: "npm:^9.2.1"
     mantine-datatable: "npm:^9.2.2"
     nyc: "npm:^18.0.0"
@@ -5067,6 +5068,13 @@ __metadata:
     html-escaper: "npm:^2.0.0"
     istanbul-lib-report: "npm:^3.0.0"
   checksum: 10c0/d596317cfd9c22e1394f22a8d8ba0303d2074fe2e971887b32d870e4b33f8464b10f8ccbe6847808f7db485f084eba09e6c2ed706b3a978e4b52f07085b8f9bc
+  languageName: node
+  linkType: hard
+
+"jalaali-js@npm:^2.0.1":
+  version: 2.0.1
+  resolution: "jalaali-js@npm:2.0.1"
+  checksum: 10c0/87bf7ec15f81d93af5b1d6f0c8535d437669345fff119df0500a43aadff8688a29c639a663cfa945f9abe53defa35a8be4d24b6de169be7ae484b36d0bea4ae3
   languageName: node
   linkType: hard
 

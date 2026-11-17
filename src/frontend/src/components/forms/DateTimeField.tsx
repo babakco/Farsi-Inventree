@@ -6,6 +6,9 @@ import customParseFormat from 'dayjs/plugin/customParseFormat';
 import { memo, useCallback, useId, useMemo } from 'react';
 import type { FieldValues, UseControllerReturn } from 'react-hook-form';
 
+import { isJalaliLocale } from '../../defaults/jalali';
+import JalaliDateInput from './fields/JalaliDateInput';
+
 dayjs.extend(customParseFormat);
 
 function DateTimeField({
@@ -52,6 +55,28 @@ function DateTimeField({
       return null;
     }
   }, [field.value]);
+
+  // LADtelecom fa patch: render a Jalali (Shamsi) calendar for Persian locale
+  if (isJalaliLocale()) {
+    return (
+      <JalaliDateInput
+        id={fieldId}
+        aria-label={`date-time-field-${field.name}`}
+        radius='sm'
+        ref={field.ref}
+        label={definition.label}
+        description={definition.description}
+        placeholder={definition.placeholder ?? t`Select date and time`}
+        clearable={!definition.required}
+        error={definition.error ?? error?.message}
+        value={dateTimeValue}
+        onChange={onChange}
+        leftSection={definition.icon}
+        withTime
+        withSeconds
+      />
+    );
+  }
 
   return (
     <DateTimePicker

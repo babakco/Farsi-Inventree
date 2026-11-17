@@ -33,7 +33,12 @@ export function InvenTreeLogo(): ReactNode {
 
   if (server.server && server.customize?.logo) {
     return (
-      <img src={server.customize.logo} alt={t`InvenTree Logo`} height={28} />
+      <img
+        src={server.customize.logo}
+        alt={t`InvenTree Logo`}
+        height={28}
+        className='lad-logo'
+      />
     );
   }
 

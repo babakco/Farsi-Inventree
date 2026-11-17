@@ -8,6 +8,7 @@ import {
   useGlobalSettingsState,
   useUserSettingsState
 } from '../states/SettingsStates';
+import { formatJalaliIntl, isJalaliLocale } from './jalali';
 
 export { formatDecimal, formatFileSize } from '@lib/functions/Formatting';
 
@@ -59,7 +60,6 @@ export function formatPriceRange(
     return formatCurrency(minValue!, options);
   }
 
-  // If both values are the same, return a single value
   if (minValue == maxValue) {
     return formatCurrency(minValue, options);
   }
@@ -81,6 +81,9 @@ interface FormatDateOptionsInterface {
  *
  * The provided "date" variable is a string, nominally ISO format e.g. 2022-02-22
  * The user-configured setting DATE_DISPLAY_FORMAT determines how the date should be displayed.
+ *
+ * LADtelecom fa patch: when the active locale is Persian, dates are rendered
+ * on the Jalali (Shamsi) calendar via Intl, ignoring DATE_DISPLAY_FORMAT.
  */
 export function formatDate(
   date: string,
@@ -90,19 +93,27 @@ export function formatDate(
     return '-';
   }
 
-  const user_settings = useUserSettingsState.getState().lookup;
-  let fmt = user_settings.DATE_DISPLAY_FORMAT || 'YYYY-MM-DD';
-
-  if (options.showTime) {
-    fmt += ' HH:mm';
-    if (options.showSeconds) {
-      fmt += ':ss';
-    }
-  }
-
   const m = dayjs(date);
 
   if (m.isValid()) {
+    if (isJalaliLocale()) {
+      return formatJalaliIntl(
+        m.toDate(),
+        options.showTime,
+        options.showSeconds
+      );
+    }
+
+    const user_settings = useUserSettingsState.getState().lookup;
+    let fmt = user_settings.DATE_DISPLAY_FORMAT || 'YYYY-MM-DD';
+
+    if (options.showTime) {
+      fmt += ' HH:mm';
+      if (options.showSeconds) {
+        fmt += ':ss';
+      }
+    }
+
     return m.format(fmt);
   } else {
     // Invalid input string, simply return provided value

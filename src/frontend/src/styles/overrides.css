@@ -85,3 +85,8 @@ input,
 textarea {
   unicode-bidi: plaintext;
 }
+
+/* LADtelecom branding: keep custom logo visible on dark surfaces */
+[data-mantine-color-scheme="dark"] .lad-logo {
+  filter: brightness(0) invert(1);
+}
