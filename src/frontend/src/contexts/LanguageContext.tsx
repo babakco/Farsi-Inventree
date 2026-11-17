@@ -119,7 +119,10 @@ export function LanguageContext({
   useEffect(() => {
     isMounted.current = true;
 
-    let lang: string = language || defaultLocale;
+    // RTL patch: use the same locale priority as the effect above
+    // (user selection > server default > en) so both effects agree and
+    // the initial activation cannot override the server default locale.
+    let lang: string = language || server.default_locale || defaultLocale;
 
     // Ensure that the selected language is supported
     if (!Object.keys(getSupportedLanguages()).includes(lang)) {
@@ -180,7 +183,7 @@ export function LanguageContext({
     return () => {
       isMounted.current = false;
     };
-  }, [language]);
+  }, [language, server.default_locale]);
 
   if (loadedState === 'loading') {
     return <LoadingOverlay visible={true} />;
