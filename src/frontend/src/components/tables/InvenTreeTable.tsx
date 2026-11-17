@@ -1338,6 +1338,9 @@ export function InvenTreeTableInternal<T extends Record<string, any>>({
               rowStyle={tableProps.rowStyle}
               rowExpansion={rowExpansion}
               fetching={isFetching}
+              recordsPerPageLabel={
+                isJalaliLocale() ? 'تعداد رکورد در هر صفحه' : undefined
+              }
               noRecordsText={missingRecordsText}
               records={displayRecords}
               storeColumnsKey={cacheKey}

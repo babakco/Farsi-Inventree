@@ -622,6 +622,7 @@ export function StatusColumn(props: StatusColumnProps): TableColumn {
 
   return {
     accessor: 'status',
+    title: t`Status`,
     filter: 'status',
     sortable: true,
     switchable: true,
