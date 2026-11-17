@@ -197,7 +197,11 @@ export function LanguageContext({
   );
 
   return (
-    <DirectionProvider direction={isRTL ? 'rtl' : 'ltr'}>
+    <DirectionProvider
+      key={isRTL ? 'rtl' : 'ltr'}
+      initialDirection={isRTL ? 'rtl' : 'ltr'}
+      detectDirection={false}
+    >
       <I18nProvider i18n={i18n}>{children}</I18nProvider>
     </DirectionProvider>
   );
