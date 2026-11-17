@@ -220,8 +220,10 @@ export const JalaliDateInput = forwardRef<HTMLInputElement, JalaliDateInputProps
               </Group>
             </Group>
 
-            {/* Weekday header */}
-            <Group justify='space-between' gap={0} wrap='nowrap'>
+            {/* Weekday header — same flex-start + fixed 32px boxes as the
+                day grid so every weekday column aligns exactly with the
+                date column beneath it (RTL flow) */}
+            <Group justify='flex-start' gap={0} wrap='nowrap'>
               {JALALI_WEEKDAYS.map((w) => (
                 <Box key={w} w={32} ta='center'>
                   <Text size='xs' c='dimmed'>
@@ -233,15 +235,6 @@ export const JalaliDateInput = forwardRef<HTMLInputElement, JalaliDateInputProps
 
             {/* Day grid */}
             <Box>
-              <Group justify='flex-start' gap={0} wrap='nowrap'>
-                {cells.slice(0, 7).map((d, i) => (
-                  <Box key={`c-${i}`} w={32} ta='center'>
-                    <Text size='sm' c={d ? undefined : 'transparent'}>
-                      {d ?? '.'}
-                    </Text>
-                  </Box>
-                ))}
-              </Group>
               {Array.from({ length: Math.ceil(cells.length / 7) }, (_, row) => (
                 <Group key={`r-${row}`} justify='flex-start' gap={0} wrap='nowrap'>
                   {cells.slice(row * 7, row * 7 + 7).map((d, i) => {
