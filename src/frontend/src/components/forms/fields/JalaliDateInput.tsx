@@ -6,7 +6,6 @@
  * The underlying form value stays a standard JS Date (Gregorian), so the
  * API contract is unchanged.
  */
-import { t } from '@lingui/core/macro';
 import {
   Box,
   Button,
@@ -308,11 +307,11 @@ export const JalaliDateInput = forwardRef<HTMLInputElement, JalaliDateInputProps
               <Group gap='xs' wrap='nowrap'>
                 {clearable && (
                   <Button size='xs' variant='subtle' color='red' onClick={clearAll}>
-                    {t`پاک کردن`}
+                    پاک کردن
                   </Button>
                 )}
                 <Button size='xs' variant='light' onClick={goToday}>
-                  {t`امروز`}
+                  امروز
                 </Button>
               </Group>
             </Group>
