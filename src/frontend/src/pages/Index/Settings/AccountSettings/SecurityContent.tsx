@@ -32,6 +32,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useCallback, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { ProviderLogin, authApi } from '../../../../functions/auth';
+import { formatDate } from '../../../../defaults/formatters';
 import { useServerApiState } from '../../../../states/ServerApiState';
 import { useUserState } from '../../../../states/UserState';
 import { ApiTokenTable } from '../../../../tables/settings/ApiTokenTable';
@@ -399,4 +400,4 @@ function ProviderSection({
 }
 
 export const parseDate = (date: number) =>
-  date == null ? 'Never' : new Date(date * 1000).toLocaleString();
+  date == null ? t`Never` : formatDate(new Date(date * 1000).toISOString(), { showTime: true });

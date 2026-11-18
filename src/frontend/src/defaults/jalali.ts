@@ -1,6 +1,6 @@
 /*
  * Jalali (Persian / Shamsi) calendar helpers — LADtelecom fa patch.
- * Uses jalaali-js for accurate conversion between Gregorian and Jalali.
+ * Uses jalaali-js as the single source of truth for conversion & validation.
  */
 import {
   isValidJalaaliDate,
@@ -31,6 +31,42 @@ export const JALALI_MONTHS: string[] = [
 export const JALALI_WEEKDAYS: string[] = ['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج'];
 
 /*
+ * Normalize Persian (۰-۹) and Arabic (٠-٩) digits to ASCII 0-9.
+ */
+export function normalizeDigits(value: string): string {
+  return (value ?? '')
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660));
+}
+
+/*
+ * Parse a date-only ISO string ("YYYY-MM-DD") in local calendar coordinates
+ * (avoiding UTC midnight ±1 day shifts across timezones).
+ * Returns null for full ISO datetimes or invalid strings.
+ */
+export function parseIsoDateLocal(value: unknown): Date | null {
+  if (typeof value !== 'string') {
+    return null;
+  }
+  const m = value.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) {
+    return null;
+  }
+  const gy = Number(m[1]);
+  const gm = Number(m[2]);
+  const gd = Number(m[3]);
+  const dt = new Date(gy, gm - 1, gd);
+  if (
+    dt.getFullYear() !== gy ||
+    dt.getMonth() !== gm - 1 ||
+    dt.getDate() !== gd
+  ) {
+    return null;
+  }
+  return dt;
+}
+
+/*
  * Returns true when the effective UI locale is Persian (fa),
  * following the same priority as LanguageContext:
  * 1. Locally selected language
@@ -47,7 +83,7 @@ export function isJalaliLocale(): boolean {
 const pad = (n: number): string => String(n).padStart(2, '0');
 
 /*
- * Format a Date as a Jalali string: "1404/08/27" (+ " HH:mm[:ss]")
+ * Format a Date as a Jalali string: "1405/08/27" (+ " HH:mm[:ss]")
  */
 export function toJalaliString(
   date: Date,
@@ -69,11 +105,13 @@ export function toJalaliString(
 }
 
 /*
- * Parse a Jalali string "1404/08/27" into a Gregorian Date (midnight).
+ * Parse a Jalali date string ("1405/08/27", "1405-8-27", "۱۴۰۵/۰۸/۲۷")
+ * into a Gregorian local Date (midnight).
  * Returns null if the string is not a valid Jalali date.
  */
 export function fromJalaliString(value: string): Date | null {
-  const m = (value ?? '').trim().match(/^(\d{4})[/](\d{1,2})[/](\d{1,2})$/);
+  const norm = normalizeDigits(value).trim();
+  const m = norm.match(/^(\d{4})[/\-](\d{1,2})[/\-](\d{1,2})$/);
   if (!m) {
     return null;
   }
@@ -88,24 +126,50 @@ export function fromJalaliString(value: string): Date | null {
 }
 
 /*
- * Format a Date with the Intl Persian calendar (fa-IR, Latin digits).
- * Used for read-only display of dates.
+ * Parse a Jalali date or date+time string ("1405/08/27" or "1405/08/27 14:30[:05]")
+ * into a Gregorian local Date.
  */
-export function formatJalaliIntl(date: Date, withTime: boolean = false, withSeconds: boolean = false): string {
-  if (!date || Number.isNaN(date.getTime())) {
-    return '';
+export function fromJalaliDateTimeString(
+  value: string,
+  withTime: boolean = false
+): Date | null {
+  const norm = normalizeDigits(value).trim();
+  if (!norm) {
+    return null;
   }
-  const datePart = new Intl.DateTimeFormat('fa-IR-u-ca-persian-nu-latn', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit'
-  }).format(date);
-  if (!withTime) {
-    return datePart;
+  const parts = norm.split(/\s+/);
+  const d = fromJalaliString(parts[0] ?? '');
+  if (!d) {
+    return null;
   }
-  let time = `${pad(date.getHours())}:${pad(date.getMinutes())}`;
-  if (withSeconds) {
-    time += `:${pad(date.getSeconds())}`;
+  if (!withTime || parts.length === 1) {
+    return d;
   }
-  return `${datePart} ${time}`;
+  if (parts.length !== 2) {
+    return null;
+  }
+  const tm = parts[1].match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+  if (!tm) {
+    return null;
+  }
+  const hh = Number(tm[1]);
+  const mm = Number(tm[2]);
+  const ss = tm[3] !== undefined ? Number(tm[3]) : 0;
+  if (hh < 0 || hh > 23 || mm < 0 || mm > 59 || ss < 0 || ss > 59) {
+    return null;
+  }
+  d.setHours(hh, mm, ss, 0);
+  return d;
+}
+
+/*
+ * Format a Date on the Jalali calendar with Latin digits.
+ * Delegates to toJalaliString (jalaali-js) so display and picker share one engine.
+ */
+export function formatJalaliIntl(
+  date: Date,
+  withTime: boolean = false,
+  withSeconds: boolean = false
+): string {
+  return toJalaliString(date, withTime, withSeconds);
 }

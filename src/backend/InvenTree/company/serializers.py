@@ -26,7 +26,6 @@ from InvenTree.serializers import (
     OptionalField,
     apply_duplicate_copy_options,
 )
-from taggit.serializers import TagListSerializerField
 
 from .models import (
     Address,
@@ -170,7 +169,7 @@ class CompanySerializer(
 
     primary_address = OptionalField(
         serializer_class=AddressBriefSerializer,
-        serializer_kwargs={'read_only': True, 'many': False, 'allow_null': True},
+        serializer_kwargs={'label': _('Primary Address'), 'read_only': True, 'many': False, 'allow_null': True},
         default_include=False,
         filter_name='address_detail',
         prefetch_fields=[
@@ -188,9 +187,9 @@ class CompanySerializer(
         required=False, default='', allow_blank=True, allow_null=True
     )
 
-    parts_supplied = serializers.IntegerField(read_only=True)
+    parts_supplied = serializers.IntegerField(read_only=True, label=_('Parts supplied'))
 
-    parts_manufactured = serializers.IntegerField(read_only=True)
+    parts_manufactured = serializers.IntegerField(read_only=True, label=_('Parts manufactured'))
 
     currency = InvenTreeCurrencySerializer(
         help_text=_('Default currency used for this supplier'), required=True
@@ -317,12 +316,12 @@ class ManufacturerPartSerializer(
 
     pretty_name = OptionalField(
         serializer_class=serializers.CharField,
-        serializer_kwargs={'read_only': True, 'allow_null': True},
+        serializer_kwargs={'label': _('Pretty Name'), 'read_only': True, 'allow_null': True},
         filter_name='pretty',
     )
 
     manufacturer = serializers.PrimaryKeyRelatedField(
-        queryset=Company.objects.filter(is_manufacturer=True)
+        queryset=Company.objects.filter(is_manufacturer=True), label=_('Manufacturer')
     )
 
     manufacturer_detail = OptionalField(
@@ -367,7 +366,7 @@ class SupplierPriceBreakBriefSerializer(
     price_currency = InvenTreeCurrencySerializer()
 
     supplier = serializers.PrimaryKeyRelatedField(
-        source='part.supplier', many=False, read_only=True
+        source='part.supplier', many=False, read_only=True, label=_('Supplier')
     )
 
 
@@ -465,7 +464,7 @@ class SupplierPartSerializer(
 
     available = serializers.FloatField(required=False, label=_('Available'))
 
-    pack_quantity_native = serializers.FloatField(read_only=True)
+    pack_quantity_native = serializers.FloatField(read_only=True, label=_('Pack quantity native'))
 
     price_breaks = OptionalField(
         serializer_class=SupplierPriceBreakBriefSerializer,

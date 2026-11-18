@@ -14878,3 +14878,6 @@ msgstr "مطالعه مستندات"
 #: src/views/MobileAppView.tsx:42
 msgid "Ignore and continue to Desktop view"
 msgstr "نادیده گرفتن و ادامه به نمای رومیزی"
+
+msgid "Never"
+msgstr "هرگز"

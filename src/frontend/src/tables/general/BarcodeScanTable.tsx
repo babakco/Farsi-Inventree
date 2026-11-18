@@ -11,6 +11,7 @@ import { RenderInstance } from '../../components/render/Instance';
 import { InvenTreeTable } from '../../components/tables/InvenTreeTable';
 
 import { AppRowViewAction } from '../../components/tables/AppRowActions';
+import { formatDate } from '../../defaults/formatters';
 import { useUserState } from '../../states/UserState';
 
 /**
@@ -62,7 +63,7 @@ export default function BarcodeScanTable({
         title: t`Timestamp`,
         sortable: false,
         render: (record) => {
-          return record.timestamp?.toLocaleString();
+          return record.timestamp ? formatDate(record.timestamp.toISOString(), { showTime: true, showSeconds: true }) : '-';
         }
       }
     ];

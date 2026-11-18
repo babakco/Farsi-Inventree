@@ -29,14 +29,15 @@ function DateTimeField({
 
   const onChange = useCallback(
     (value: any) => {
-      // Convert the returned date object to a string
-      if (value) {
-        value = value.toString();
-        value = dayjs(value).format(valueFormat);
+      let formatted: string | null = null;
+      if (value instanceof Date && !Number.isNaN(value.getTime())) {
+        formatted = dayjs(value).format(valueFormat);
+      } else if (typeof value === 'string' && value.trim()) {
+        formatted = dayjs(value).format(valueFormat);
       }
 
-      field.onChange(value);
-      definition.onValueChange?.(value);
+      field.onChange(formatted);
+      definition.onValueChange?.(formatted);
     },
     [field.onChange, definition, valueFormat]
   );
@@ -48,7 +49,6 @@ function DateTimeField({
       dv = dayjs(field.value).toDate();
     }
 
-    // Ensure that the date is valid
     if (dv instanceof Date && !Number.isNaN(dv.getTime())) {
       return dv;
     } else {
@@ -68,6 +68,8 @@ function DateTimeField({
         description={definition.description}
         placeholder={definition.placeholder ?? t`Select date and time`}
         clearable={!definition.required}
+        required={definition.required}
+        disabled={definition.disabled}
         error={definition.error ?? error?.message}
         value={dateTimeValue}
         onChange={onChange}

@@ -37,7 +37,6 @@ from InvenTree.serializers import (
 )
 from plugin import registry as plugin_registry
 from users.serializers import OwnerSerializer, UserSerializer
-from taggit.serializers import TagListSerializerField
 
 
 @extend_schema_field(OpenApiTypes.STR)
@@ -812,6 +811,7 @@ class AttachmentSerializer(
             'filename',
             'is_image',
         ]
+        extra_kwargs = {'model_id': {'label': _('Model ID')}}
 
     def __init__(self, *args, **kwargs):
         """Override the model_type field to provide dynamic choices."""

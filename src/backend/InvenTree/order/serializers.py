@@ -56,13 +56,12 @@ from part.serializers import PartBriefSerializer
 from plugin.base.event.events import batch_events
 from stock.status_codes import StockStatus
 from users.serializers import OwnerSerializer, UserSerializer
-from taggit.serializers import TagListSerializerField
 
 
 class TotalPriceMixin(serializers.Serializer):
     """Serializer mixin which provides total price fields."""
 
-    total_price = InvenTreeMoneySerializer(allow_null=True, read_only=True)
+    total_price = InvenTreeMoneySerializer(allow_null=True, read_only=True, label=_('Total Price'))
 
     order_currency = InvenTreeCurrencySerializer(
         allow_blank=True,
@@ -156,7 +155,7 @@ class AbstractOrderSerializer(
     tags = common.filters.enable_tags_filter()
 
     # Boolean field indicating if this order is overdue (Note: must be annotated)
-    overdue = serializers.BooleanField(read_only=True, allow_null=True)
+    overdue = serializers.BooleanField(read_only=True, allow_null=True, label=_('Overdue'))
 
     barcode_hash = serializers.CharField(read_only=True)
 
@@ -352,7 +351,7 @@ class AbstractExtraLineSerializer(
     price_currency = InvenTreeCurrencySerializer()
 
     total_price = InvenTreeMoneySerializer(
-        source='total_line_price', allow_null=True, read_only=True
+        source='total_line_price', allow_null=True, read_only=True, label=_('Total Price')
     )
 
     project_code_label = common.filters.enable_project_label_filter()
@@ -647,7 +646,7 @@ class PurchaseOrderLineItemSerializer(
         label=_('Supplier Part'),
     )
 
-    quantity = serializers.FloatField(min_value=0, required=True)
+    quantity = serializers.FloatField(min_value=0, required=True, label=_('Quantity'))
 
     def validate_quantity(self, quantity):
         """Validation for the 'quantity' field."""
@@ -665,10 +664,10 @@ class PurchaseOrderLineItemSerializer(
 
     received = serializers.FloatField(default=0, read_only=True)
 
-    overdue = serializers.BooleanField(read_only=True, allow_null=True)
+    overdue = serializers.BooleanField(read_only=True, allow_null=True, label=_('Overdue'))
 
     total_price = InvenTreeMoneySerializer(
-        source='total_line_price', allow_null=True, read_only=True
+        source='total_line_price', allow_null=True, read_only=True, label=_('Total Price')
     )
 
     part_detail = OptionalField(
@@ -1435,15 +1434,15 @@ class SalesOrderLineItemSerializer(
     )
 
     # Annotated fields
-    overdue = serializers.BooleanField(read_only=True, allow_null=True)
-    available_stock = serializers.FloatField(read_only=True)
-    available_variant_stock = serializers.FloatField(read_only=True)
+    overdue = serializers.BooleanField(read_only=True, allow_null=True, label=_('Overdue'))
+    available_stock = serializers.FloatField(read_only=True, label=_('Available Stock'))
+    available_variant_stock = serializers.FloatField(read_only=True, label=_('Available Variant Stock'))
     on_order = serializers.FloatField(label=_('On Order'), read_only=True)
     building = serializers.FloatField(label=_('In Production'), read_only=True)
 
     quantity = InvenTreeDecimalField()
 
-    allocated = serializers.FloatField(read_only=True)
+    allocated = serializers.FloatField(read_only=True, label=_('Allocated'))
 
     shipped = InvenTreeDecimalField(read_only=True)
 
@@ -2773,17 +2772,17 @@ class TransferOrderLineItemSerializer(
     )
 
     # Annotated fields
-    overdue = serializers.BooleanField(read_only=True, allow_null=True)
-    available_stock = serializers.FloatField(read_only=True)
-    available_variant_stock = serializers.FloatField(read_only=True)
+    overdue = serializers.BooleanField(read_only=True, allow_null=True, label=_('Overdue'))
+    available_stock = serializers.FloatField(read_only=True, label=_('Available Stock'))
+    available_variant_stock = serializers.FloatField(read_only=True, label=_('Available Variant Stock'))
     on_order = serializers.FloatField(label=_('On Order'), read_only=True)
     building = serializers.FloatField(label=_('In Production'), read_only=True)
 
     quantity = InvenTreeDecimalField()
 
-    allocated = serializers.FloatField(read_only=True)
+    allocated = serializers.FloatField(read_only=True, label=_('Allocated'))
 
-    transferred = InvenTreeDecimalField(read_only=True)
+    transferred = InvenTreeDecimalField(read_only=True, label=_('Transferred'))
 
 
 class TransferOrderAllocationItemSerializer(serializers.Serializer):

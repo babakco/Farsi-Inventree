@@ -2,14 +2,15 @@
  * JalaliDateInput — LADtelecom fa patch.
  *
  * A drop-in replacement for Mantine's DateInput / DateTimePicker which
- * displays and selects dates on the Jalali (Persian / Shamsi) calendar.
+ * displays, types, and selects dates on the Jalali (Persian / Shamsi) calendar.
  * The underlying form value stays a standard JS Date (Gregorian), so the
- * API contract is unchanged.
+ * API contract is unchanged. Supports both controlled and uncontrolled modes.
  */
 import {
   Box,
   Button,
   Group,
+  NativeSelect,
   Popover,
   Stack,
   Text,
@@ -21,9 +22,14 @@ import {
   toGregorian,
   toJalaali
 } from 'jalaali-js';
-import { forwardRef, useCallback, useMemo, useState } from 'react';
+import { forwardRef, useCallback, useEffect, useMemo, useState } from 'react';
 
-import { JALALI_MONTHS, JALALI_WEEKDAYS, toJalaliString } from '../../../defaults/jalali';
+import {
+  JALALI_MONTHS,
+  JALALI_WEEKDAYS,
+  fromJalaliDateTimeString,
+  toJalaliString
+} from '../../../defaults/jalali';
 
 interface JalaliDateInputProps {
   value?: Date | null;
@@ -36,12 +42,21 @@ interface JalaliDateInputProps {
   leftSection?: React.ReactNode;
   withTime?: boolean;
   withSeconds?: boolean;
+  required?: boolean;
+  disabled?: boolean;
+  withinPortal?: boolean;
   id?: string;
   radius?: string;
   'aria-label'?: string;
 }
 
 const pad = (n: number): string => String(n).padStart(2, '0');
+
+function formatTimePart(d: Date, withSeconds: boolean): string {
+  return withSeconds
+    ? `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
+    : `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
 
 export const JalaliDateInput = forwardRef<HTMLInputElement, JalaliDateInputProps>(
   function JalaliDateInput(props, ref) {
@@ -56,100 +71,188 @@ export const JalaliDateInput = forwardRef<HTMLInputElement, JalaliDateInputProps
       leftSection,
       withTime = false,
       withSeconds = false,
+      required = false,
+      disabled = false,
+      withinPortal = true,
       id,
       radius,
       'aria-label': ariaLabel
     } = props;
 
     const [opened, setOpened] = useState(false);
+    const [internalValue, setInternalValue] = useState<Date | null>(value ?? null);
+    const activeValue = value !== undefined ? value : internalValue;
 
-    // View state: Jalali year / month being browsed
-    const initialView = useMemo(() => {
-      const base = value ?? new Date();
-      const j = toJalaali(base);
-      return { jy: j.jy, jm: j.jm };
-    }, []);
-    const [view, setView] = useState(initialView);
-
-    const [timeText, setTimeText] = useState<string>(() =>
-      value
-        ? withSeconds
-          ? `${pad(value.getHours())}:${pad(value.getMinutes())}:${pad(value.getSeconds())}`
-          : `${pad(value.getHours())}:${pad(value.getMinutes())}`
-        : ''
+    const commitValue = useCallback(
+      (next: Date | null) => {
+        if (value === undefined) {
+          setInternalValue(next);
+        }
+        onChange(next);
+      },
+      [value, onChange]
     );
 
-    const display = value ? toJalaliString(value, withTime, withSeconds) : '';
+    const [view, setView] = useState<{ jy: number; jm: number }>(() => {
+      const base = activeValue ?? new Date();
+      const j = toJalaali(base);
+      return { jy: j.jy, jm: j.jm };
+    });
 
-    // Apply the currently browsed day as selection
+    const [timeText, setTimeText] = useState<string>(() =>
+      activeValue ? formatTimePart(activeValue, withSeconds) : ''
+    );
+
+    const [inputText, setInputText] = useState<string>(() =>
+      activeValue ? toJalaliString(activeValue, withTime, withSeconds) : ''
+    );
+
+    // Keep view, timeText, and inputText synchronized when external value changes
+    useEffect(() => {
+      if (activeValue && !Number.isNaN(activeValue.getTime())) {
+        const j = toJalaali(activeValue);
+        setView({ jy: j.jy, jm: j.jm });
+        setTimeText(formatTimePart(activeValue, withSeconds));
+        setInputText(toJalaliString(activeValue, withTime, withSeconds));
+      } else {
+        setTimeText('');
+        setInputText('');
+      }
+    }, [activeValue, withTime, withSeconds]);
+
     const selectDay = useCallback(
       (jd: number) => {
         const g = toGregorian(view.jy, view.jm, jd);
         const base = new Date(g.gy, g.gm - 1, g.gd);
-        if (withTime && value) {
-          base.setHours(value.getHours(), value.getMinutes(), value.getSeconds(), 0);
+        if (withTime && activeValue) {
+          base.setHours(
+            activeValue.getHours(),
+            activeValue.getMinutes(),
+            activeValue.getSeconds(),
+            0
+          );
         } else if (withTime && timeText) {
           const parts = timeText.split(':').map((x) => Number(x));
           base.setHours(parts[0] ?? 0, parts[1] ?? 0, parts[2] ?? 0, 0);
         }
-        onChange(base);
+        commitValue(base);
         setOpened(false);
       },
-      [view, onChange, withTime, value, timeText]
+      [view, commitValue, withTime, activeValue, timeText]
     );
 
     const goToday = useCallback(() => {
       const now = new Date();
       const j = toJalaali(now);
       setView({ jy: j.jy, jm: j.jm });
-      onChange(now);
+      commitValue(now);
       setOpened(false);
-    }, [onChange]);
+    }, [commitValue]);
 
     const clearAll = useCallback(() => {
-      onChange(null);
+      commitValue(null);
+      setInputText('');
+      setTimeText('');
       setOpened(false);
-    }, [onChange]);
+    }, [commitValue]);
 
-    // Selected / today markers in Jalali coordinates
-    const selectedJ = useMemo(() => (value ? toJalaali(value) : null), [value]);
+    const selectedJ = useMemo(
+      () => (activeValue ? toJalaali(activeValue) : null),
+      [activeValue]
+    );
     const todayJ = useMemo(() => toJalaali(new Date()), []);
 
-    // Build the day grid
     const cells = useMemo(() => {
       const daysInMonth = jalaaliMonthLength(view.jy, view.jm);
       const g = toGregorian(view.jy, view.jm, 1);
       const firstWeekday = (new Date(g.gy, g.gm - 1, g.gd).getDay() + 1) % 7; // Saturday = 0
-      const cells: (number | null)[] = [];
+      const arr: (number | null)[] = [];
       for (let i = 0; i < firstWeekday; i++) {
-        cells.push(null);
+        arr.push(null);
       }
       for (let d = 1; d <= daysInMonth; d++) {
-        cells.push(d);
+        arr.push(d);
       }
-      return cells;
+      return arr;
     }, [view]);
+
+    const monthOptions = useMemo(
+      () =>
+        JALALI_MONTHS.map((m, idx) => ({
+          value: String(idx + 1),
+          label: m
+        })),
+      []
+    );
+
+    const yearOptions = useMemo(() => {
+      const baseY = todayJ.jy;
+      const minY = Math.min(baseY - 15, view.jy - 5);
+      const maxY = Math.max(baseY + 10, view.jy + 5);
+      const opts: string[] = [];
+      for (let y = minY; y <= maxY; y++) {
+        opts.push(String(y));
+      }
+      return opts;
+    }, [todayJ.jy, view.jy]);
+
+    const onTextChange = useCallback(
+      (raw: string) => {
+        setInputText(raw);
+        const trimmed = raw.trim();
+        if (!trimmed) {
+          if (clearable) {
+            commitValue(null);
+          }
+          return;
+        }
+        const parsed = fromJalaliDateTimeString(trimmed, withTime);
+        if (parsed) {
+          const j = toJalaali(parsed);
+          setView({ jy: j.jy, jm: j.jm });
+          if (withTime) {
+            setTimeText(formatTimePart(parsed, withSeconds));
+          }
+          commitValue(parsed);
+        }
+      },
+      [clearable, commitValue, withTime, withSeconds]
+    );
+
+    const onTextBlur = useCallback(() => {
+      if (activeValue && !Number.isNaN(activeValue.getTime())) {
+        setInputText(toJalaliString(activeValue, withTime, withSeconds));
+      } else {
+        setInputText('');
+      }
+    }, [activeValue, withTime, withSeconds]);
 
     const onTimeChange = useCallback(
       (text: string) => {
         setTimeText(text);
-        const parts = text.split(':').map((x) => Number(x));
-        if (parts.length >= 2 && Number.isFinite(parts[0]) && Number.isFinite(parts[1])) {
-          const base = value ? new Date(value) : new Date();
-          base.setHours(parts[0], parts[1], parts[2] ?? 0, 0);
-          onChange(base);
+        const m = text.trim().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+        if (m) {
+          const hh = Number(m[1]);
+          const mm = Number(m[2]);
+          const ss = m[3] !== undefined ? Number(m[3]) : 0;
+          if (hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59 && ss >= 0 && ss <= 59) {
+            const base = activeValue ? new Date(activeValue) : new Date();
+            base.setHours(hh, mm, ss, 0);
+            commitValue(base);
+          }
         }
       },
-      [value, onChange]
+      [activeValue, commitValue]
     );
 
     return (
       <Popover
-        opened={opened}
+        opened={opened && !disabled}
         onChange={setOpened}
-        position='bottom'
+        position='bottom-start'
         shadow='md'
-        withinPortal
+        withinPortal={withinPortal}
+        zIndex={1000}
       >
         <Popover.Target>
           <TextInput
@@ -160,12 +263,24 @@ export const JalaliDateInput = forwardRef<HTMLInputElement, JalaliDateInputProps
             error={error}
             label={label}
             description={description}
-            placeholder={placeholder}
-            value={display}
-            readOnly
-            onClick={() => setOpened((o) => !o)}
+            placeholder={
+              placeholder ??
+              (withTime ? '1405/08/27 14:30' : '1405/08/27')
+            }
+            value={inputText}
+            required={required}
+            withAsterisk={required}
+            disabled={disabled}
+            dir='ltr'
+            onChange={(e) => onTextChange(e.currentTarget.value)}
+            onBlur={onTextBlur}
+            onClick={() => {
+              if (!disabled) {
+                setOpened(true);
+              }
+            }}
             rightSection={
-              clearable && value ? (
+              clearable && activeValue && !disabled ? (
                 <Text
                   size='sm'
                   c='dimmed'
@@ -180,49 +295,66 @@ export const JalaliDateInput = forwardRef<HTMLInputElement, JalaliDateInputProps
               ) : undefined
             }
             leftSection={leftSection}
-            styles={{ input: { cursor: 'pointer' } }}
+            styles={{
+              input: {
+                textAlign: 'right',
+                unicodeBidi: 'plaintext',
+                cursor: disabled ? 'not-allowed' : 'text'
+              }
+            }}
           />
         </Popover.Target>
         <Popover.Dropdown>
           <Stack gap='xs' miw={260}>
-            {/* Header: month + year with navigation */}
-            <Group justify='space-between' wrap='nowrap'>
+            {/* Header: quick month/year selector + prev/next month arrows */}
+            <Group justify='space-between' gap={4} wrap='nowrap'>
+              <UnstyledButton
+                onClick={() =>
+                  setView((v) =>
+                    v.jm === 1 ? { jy: v.jy - 1, jm: 12 } : { ...v, jm: v.jm - 1 }
+                  )
+                }
+                fz='lg'
+                px={6}
+                aria-label='previous-month'
+              >
+                ›
+              </UnstyledButton>
               <Group gap={4} wrap='nowrap'>
-                <UnstyledButton
-                  onClick={() =>
-                    setView((v) =>
-                      v.jm === 1 ? { jy: v.jy - 1, jm: 12 } : { ...v, jm: v.jm - 1 }
-                    )
+                <NativeSelect
+                  size='xs'
+                  aria-label='jalali-month-select'
+                  value={String(view.jm)}
+                  data={monthOptions}
+                  onChange={(e) =>
+                    setView((v) => ({ ...v, jm: Number(e.currentTarget.value) }))
                   }
-                  fz='lg'
-                  px={6}
-                  aria-label='previous-month'
-                >
-                  ›
-                </UnstyledButton>
-              </Group>
-              <Text size='sm' fw={600}>
-                {JALALI_MONTHS[view.jm - 1]} {view.jy}
-              </Text>
-              <Group gap={4} wrap='nowrap'>
-                <UnstyledButton
-                  onClick={() =>
-                    setView((v) =>
-                      v.jm === 12 ? { jy: v.jy + 1, jm: 1 } : { ...v, jm: v.jm + 1 }
-                    )
+                />
+                <NativeSelect
+                  size='xs'
+                  aria-label='jalali-year-select'
+                  value={String(view.jy)}
+                  data={yearOptions}
+                  onChange={(e) =>
+                    setView((v) => ({ ...v, jy: Number(e.currentTarget.value) }))
                   }
-                  fz='lg'
-                  px={6}
-                  aria-label='next-month'
-                >
-                  ‹
-                </UnstyledButton>
+                />
               </Group>
+              <UnstyledButton
+                onClick={() =>
+                  setView((v) =>
+                    v.jm === 12 ? { jy: v.jy + 1, jm: 1 } : { ...v, jm: v.jm + 1 }
+                  )
+                }
+                fz='lg'
+                px={6}
+                aria-label='next-month'
+              >
+                ‹
+              </UnstyledButton>
             </Group>
 
-            {/* Weekday header — same flex-start + fixed 32px boxes as the
-                day grid so every weekday column aligns exactly with the
-                date column beneath it (RTL flow) */}
+            {/* Weekday header — Saturday first, aligned with day grid */}
             <Group justify='flex-start' gap={0} wrap='nowrap'>
               {JALALI_WEEKDAYS.map((w) => (
                 <Box key={w} w={32} ta='center'>
@@ -266,7 +398,10 @@ export const JalaliDateInput = forwardRef<HTMLInputElement, JalaliDateInputProps
                                   ? theme.colors[theme.primaryColor][7]
                                   : undefined,
                               fontWeight: isToday || isSelected ? 700 : undefined,
-                              border: isToday && !isSelected ? `1px solid ${theme.colors[theme.primaryColor][5]}` : undefined
+                              border:
+                                isToday && !isSelected
+                                  ? `1px solid ${theme.colors[theme.primaryColor][5]}`
+                                  : undefined
                             })}
                           >
                             {d}
@@ -288,6 +423,7 @@ export const JalaliDateInput = forwardRef<HTMLInputElement, JalaliDateInputProps
               {withTime ? (
                 <TextInput
                   size='xs'
+                  dir='ltr'
                   w={withSeconds ? 110 : 80}
                   value={timeText}
                   onChange={(e) => onTimeChange(e.currentTarget.value)}

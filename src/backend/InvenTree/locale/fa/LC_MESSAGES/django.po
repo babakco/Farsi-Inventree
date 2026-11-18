@@ -13750,3 +13750,81 @@ msgstr "سمت"
 
 msgid "Phone"
 msgstr "تلفن"
+
+msgid "Groups"
+msgstr "گروه‌ها"
+
+msgid "In Use"
+msgstr "در حال استفاده"
+
+msgid "Roles"
+msgstr "نقش‌ها"
+
+msgid "Stocktake Date"
+msgstr "تاریخ انبارگردانی"
+
+msgid "Locations"
+msgstr "محل‌های نگهداری"
+
+msgid "Location Type"
+msgstr "نوع محل نگهداری"
+
+msgid "Location Path"
+msgstr "مسیر محل نگهداری"
+
+msgid "Category Path"
+msgstr "مسیر دسته‌بندی"
+
+msgid "Pricing Updated"
+msgstr "به‌روزرسانی قیمت"
+
+msgid "Primary Address"
+msgstr "آدرس اصلی"
+
+msgid "Level"
+msgstr "سطح"
+
+msgid "Overdue"
+msgstr "سررسید گذشته"
+
+msgid "Full Name"
+msgstr "نام کامل"
+
+msgid "Stocktake"
+msgstr "انبارگردانی"
+
+msgid "Tests"
+msgstr "آزمون‌ها"
+
+msgid "Profile"
+msgstr "پروفایل"
+
+msgid "Tips"
+msgstr "نکات"
+
+msgid "Parts supplied"
+msgstr "قطعات تأمین‌شده"
+
+msgid "Parts manufactured"
+msgstr "قطعات تولیدشده"
+
+msgid "Pack quantity native"
+msgstr "تعداد در بسته (پایه)"
+
+msgid "Allocated to build orders"
+msgstr "تخصیص‌یافته به ساخت"
+
+msgid "Allocated to sales orders"
+msgstr "تخصیص‌یافته به فروش"
+
+msgid "Required for build orders"
+msgstr "مورد نیاز برای ساخت"
+
+msgid "Required for sales orders"
+msgstr "مورد نیاز برای فروش"
+
+msgid "Category default location"
+msgstr "محل نگهداری پیش‌فرض دسته"
+
+msgid "Parent default location"
+msgstr "محل پیش‌فرض دسته والد"

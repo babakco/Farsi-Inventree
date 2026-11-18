@@ -6,7 +6,7 @@ import customParseFormat from 'dayjs/plugin/customParseFormat';
 import { memo, useCallback, useId, useMemo } from 'react';
 import type { FieldValues, UseControllerReturn } from 'react-hook-form';
 
-import { isJalaliLocale } from '../../../defaults/jalali';
+import { isJalaliLocale, parseIsoDateLocal } from '../../../defaults/jalali';
 import JalaliDateInput from './JalaliDateInput';
 
 dayjs.extend(customParseFormat);
@@ -29,17 +29,15 @@ function DateField({
 
   const onChange = useCallback(
     (value: any) => {
-      // Convert the returned date object to a string
-      if (value) {
-        value = value.toString();
-        value = dayjs(value).format(valueFormat);
-
-        // Strip the time portion from the date input
-        value = value.toString().split('T')[0];
+      let formatted: string | null = null;
+      if (value instanceof Date && !Number.isNaN(value.getTime())) {
+        formatted = dayjs(value).format(valueFormat);
+      } else if (typeof value === 'string' && value.trim()) {
+        formatted = dayjs(value).format(valueFormat).split('T')[0];
       }
 
-      field.onChange(value);
-      definition.onValueChange?.(value);
+      field.onChange(formatted);
+      definition.onValueChange?.(formatted);
     },
     [field.onChange, definition, valueFormat]
   );
@@ -48,10 +46,9 @@ function DateField({
     let dv: Date | null = null;
 
     if (field.value) {
-      dv = dayjs(field.value).toDate();
+      dv = parseIsoDateLocal(field.value) ?? dayjs(field.value).toDate();
     }
 
-    // Ensure that the date is valid
     if (dv instanceof Date && !Number.isNaN(dv.getTime())) {
       return dv;
     } else {
@@ -70,6 +67,8 @@ function DateField({
         error={definition.error ?? error?.message}
         value={dateValue}
         clearable={!definition.required}
+        required={definition.required}
+        disabled={definition.disabled}
         onChange={onChange}
         label={definition.label}
         description={definition.description}

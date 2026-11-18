@@ -33,7 +33,6 @@ from InvenTree.serializers import OptionalField, TreePathSerializer
 from pricing.models import PartPricing
 from pricing.serializers import PartSalePriceSerializer
 from users.serializers import UserSerializer
-from taggit.serializers import TagListSerializerField
 
 from .models import (
     BomItem,
@@ -135,9 +134,9 @@ class CategorySerializer(
         read_only=True, allow_null=True, label=_('Subcategories')
     )
 
-    level = serializers.IntegerField(read_only=True)
+    level = serializers.IntegerField(read_only=True, label=_('Level'))
 
-    starred = serializers.SerializerMethodField()
+    starred = serializers.SerializerMethodField(label=_('Starred'))
 
     def get_starred(self, category) -> bool:
         """Return True if the category is directly "starred" by the current user."""
@@ -173,7 +172,7 @@ class CategorySerializer(
         max_length=100,
     )
 
-    parent_default_location = serializers.IntegerField(read_only=True, allow_null=True)
+    parent_default_location = serializers.IntegerField(read_only=True, allow_null=True, label=_('Parent default location'))
 
     parameters = common.filters.enable_parameters_filter()
 
@@ -319,13 +318,13 @@ class PartBriefSerializer(
         read_only_fields = ['barcode_hash']
 
     category_default_location = serializers.IntegerField(
-        read_only=True, allow_null=True
+        read_only=True, allow_null=True, label=_('Category default location')
     )
 
     image = InvenTree.serializers.InvenTreeImageSerializerField(
         read_only=True, allow_null=True
     )
-    thumbnail = serializers.CharField(source='get_thumbnail_url', read_only=True)
+    thumbnail = serializers.CharField(source='get_thumbnail_url', read_only=True, label=_('Thumbnail'))
 
     IPN = serializers.CharField(
         required=False,
@@ -342,6 +341,7 @@ class PartBriefSerializer(
     pricing_min = OptionalField(
         serializer_class=InvenTree.serializers.InvenTreeMoneySerializer,
         serializer_kwargs={
+            'label': _('Minimum Price'),
             'source': 'pricing_data.overall_min',
             'allow_null': True,
             'read_only': True,
@@ -354,6 +354,7 @@ class PartBriefSerializer(
     pricing_max = OptionalField(
         serializer_class=InvenTree.serializers.InvenTreeMoneySerializer,
         serializer_kwargs={
+            'label': _('Maximum Price'),
             'source': 'pricing_data.overall_max',
             'allow_null': True,
             'read_only': True,
@@ -572,6 +573,7 @@ class PartSerializer(
             'tags',
         ]
         read_only_fields = ['barcode_hash', 'creation_date', 'creation_user']
+        extra_kwargs = {'full_name': {'label': _('Full Name')}}
 
     def __init__(self, *args, **kwargs):
         """Custom initialization method for PartSerializer.
@@ -725,6 +727,7 @@ class PartSerializer(
     category_path = OptionalField(
         serializer_class=TreePathSerializer,
         serializer_kwargs={
+            'label': _('Category Path'),
             'source': 'category.get_path',
             'many': True,
             'read_only': True,
@@ -771,8 +774,8 @@ class PartSerializer(
     )
 
     # Annotated fields
-    allocated_to_build_orders = serializers.FloatField(read_only=True, allow_null=True)
-    allocated_to_sales_orders = serializers.FloatField(read_only=True, allow_null=True)
+    allocated_to_build_orders = serializers.FloatField(read_only=True, allow_null=True, label=_('Allocated to build orders'))
+    allocated_to_sales_orders = serializers.FloatField(read_only=True, allow_null=True, label=_('Allocated to sales orders'))
 
     building = serializers.FloatField(
         read_only=True,
@@ -797,11 +800,11 @@ class PartSerializer(
     )
 
     required_for_build_orders = serializers.IntegerField(
-        read_only=True, allow_null=True
+        read_only=True, allow_null=True, label=_('Required for build orders')
     )
 
     required_for_sales_orders = serializers.IntegerField(
-        read_only=True, allow_null=True
+        read_only=True, allow_null=True, label=_('Required for sales orders')
     )
 
     stock_item_count = serializers.IntegerField(
@@ -843,8 +846,8 @@ class PartSerializer(
     image = InvenTree.serializers.InvenTreeImageSerializerField(
         required=False, allow_null=True
     )
-    thumbnail = serializers.CharField(source='get_thumbnail_url', read_only=True)
-    starred = serializers.SerializerMethodField()
+    thumbnail = serializers.CharField(source='get_thumbnail_url', read_only=True, label=_('Thumbnail'))
+    starred = serializers.SerializerMethodField(label=_('Starred'))
 
     # PrimaryKeyRelated fields (Note: enforcing field type here results in much faster queries, somehow...)
     category = serializers.PrimaryKeyRelatedField(
@@ -855,6 +858,7 @@ class PartSerializer(
     pricing_min = OptionalField(
         serializer_class=InvenTree.serializers.InvenTreeMoneySerializer,
         serializer_kwargs={
+            'label': _('Minimum Price'),
             'source': 'pricing_data.overall_min',
             'allow_null': True,
             'read_only': True,
@@ -867,6 +871,7 @@ class PartSerializer(
     pricing_max = OptionalField(
         serializer_class=InvenTree.serializers.InvenTreeMoneySerializer,
         serializer_kwargs={
+            'label': _('Maximum Price'),
             'source': 'pricing_data.overall_max',
             'allow_null': True,
             'read_only': True,
@@ -879,6 +884,7 @@ class PartSerializer(
     pricing_updated = OptionalField(
         serializer_class=serializers.DateTimeField,
         serializer_kwargs={
+            'label': _('Pricing Updated'),
             'source': 'pricing_data.updated',
             'allow_null': True,
             'read_only': True,
@@ -895,6 +901,7 @@ class PartSerializer(
     price_breaks = OptionalField(
         serializer_class=PartSalePriceSerializer,
         serializer_kwargs={
+            'label': _('Price Breaks'),
             'source': 'salepricebreaks',
             'many': True,
             'read_only': True,
@@ -1621,10 +1628,10 @@ class BomItemSerializer(
         label=_('Available Stock'), read_only=True, allow_null=True
     )
 
-    available_substitute_stock = serializers.FloatField(read_only=True, allow_null=True)
-    available_variant_stock = serializers.FloatField(read_only=True, allow_null=True)
+    available_substitute_stock = serializers.FloatField(read_only=True, allow_null=True, label=_('Available Substitute Stock'))
+    available_variant_stock = serializers.FloatField(read_only=True, allow_null=True, label=_('Available Variant Stock'))
 
-    external_stock = serializers.FloatField(read_only=True, allow_null=True)
+    external_stock = serializers.FloatField(read_only=True, allow_null=True, label=_('External Stock'))
 
     def validate(self, data):
         """Validate the supplied data.

@@ -54,7 +54,6 @@ from stock.serializers import (
 )
 from stock.status_codes import StockStatus
 from users.serializers import OwnerSerializer, UserSerializer
-from taggit.serializers import TagListSerializerField
 
 from .models import Build, BuildItem, BuildLine
 from .status_codes import BuildStatus
@@ -125,7 +124,7 @@ class BuildSerializer(
             'level',
         ]
 
-    reference = serializers.CharField(required=True)
+    reference = serializers.CharField(required=True, label=_('Reference'))
 
     level = serializers.IntegerField(label=_('Build Level'), read_only=True)
 
@@ -1163,6 +1162,7 @@ class BuildItemSerializer(
         """Serializer metaclass."""
 
         model = BuildItem
+        extra_kwargs = {'build_line': {'label': _('Build Line')}}
         fields = [
             'pk',
             'build',
@@ -1205,7 +1205,7 @@ class BuildItemSerializer(
 
     # Annotated fields
     build = serializers.PrimaryKeyRelatedField(
-        source='build_line.build', many=False, read_only=True
+        source='build_line.build', many=False, read_only=True, label=_('Build')
     )
 
     # Extra (optional) detail fields

@@ -44,7 +44,6 @@ from InvenTree.serializers import (
 from InvenTree.tasks import batch_offload_tasks
 from plugin.base.event.events import batch_events
 from users.serializers import UserSerializer
-from taggit.serializers import TagListSerializerField
 
 from .models import StockItem, StockItemTestResult, StockLocation, StockLocationType
 
@@ -221,6 +220,10 @@ class StockItemTestResultSerializer(
             'template_detail',
         ]
         read_only_fields = ['pk']
+        extra_kwargs = {
+            'stock_item': {'label': _('Stock Item')},
+            'user': {'label': _('User')},
+        }
 
     def __init__(self, *args, **kwargs):
         """Handle custom initialization for the serializer."""
@@ -411,6 +414,9 @@ class StockItemSerializer(
         extra_kwargs = {
             'use_pack_size': {'write_only': True},
             'serial_numbers': {'write_only': True},
+            'status': {'label': _('Status')},
+            'is_building': {'label': _('In Production')},
+            'stocktake_date': {'label': _('Stocktake Date')},
         }
         """
         Fields used when creating a stock item
@@ -436,6 +442,7 @@ class StockItemSerializer(
     location_path = OptionalField(
         serializer_class=TreePathSerializer,
         serializer_kwargs={
+            'label': _('Location Path'),
             'source': 'location.get_path',
             'extra_fields': ['icon'],
             'many': True,
@@ -648,6 +655,7 @@ class StockItemSerializer(
     tests = OptionalField(
         serializer_class=StockItemTestResultSerializer,
         serializer_kwargs={
+            'label': _('Tests'),
             'source': 'test_results',
             'many': True,
             'read_only': True,
@@ -689,11 +697,11 @@ class StockItemSerializer(
     )
 
     purchase_order_reference = serializers.CharField(
-        source='purchase_order.reference', read_only=True, allow_null=True
+        source='purchase_order.reference', read_only=True, allow_null=True, label=_('Purchase Order')
     )
 
     sales_order_reference = serializers.CharField(
-        source='sales_order.reference', read_only=True, allow_null=True
+        source='sales_order.reference', read_only=True, allow_null=True, label=_('Sales Order')
     )
 
     tags = common.filters.enable_tags_filter()
@@ -1355,7 +1363,7 @@ class StockLocationTypeSerializer(InvenTree.serializers.InvenTreeModelSerializer
 
         read_only_fields = ['location_count']
 
-    location_count = serializers.IntegerField(read_only=True, allow_null=True)
+    location_count = serializers.IntegerField(read_only=True, allow_null=True, label=_('Locations'))
 
     @staticmethod
     def annotate_queryset(queryset):
@@ -1478,13 +1486,14 @@ class LocationSerializer(
 
     sublocations = serializers.IntegerField(read_only=True, label=_('Sublocations'))
 
-    level = serializers.IntegerField(read_only=True)
+    level = serializers.IntegerField(read_only=True, label=_('Level'))
 
     tags = common.filters.enable_tags_filter()
 
     path = OptionalField(
         serializer_class=TreePathSerializer,
         serializer_kwargs={
+            'label': _('Path'),
             'many': True,
             'source': 'get_path',
             'extra_fields': ['icon'],
@@ -1498,11 +1507,11 @@ class LocationSerializer(
     parameters = common.filters.enable_parameters_filter()
 
     # explicitly set this field, so it gets included for AutoSchema
-    icon = serializers.CharField(read_only=True)
+    icon = serializers.CharField(read_only=True, label=_('Icon'))
 
     # Detail for location type
     location_type_detail = StockLocationTypeSerializer(
-        source='location_type', read_only=True, allow_null=True, many=False
+        source='location_type', read_only=True, allow_null=True, many=False, label=_('Location Type')
     )
 
 

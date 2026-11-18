@@ -383,6 +383,7 @@ def enable_project_code_filter(default: bool = True):
     return InvenTree.serializers.OptionalField(
         serializer_class=ProjectCodeSerializer,
         serializer_kwargs={
+            'label': _('Project Code'),
             'source': 'project_code',
             'many': False,
             'read_only': True,
@@ -432,6 +433,7 @@ def enable_parameters_filter():
     return InvenTree.serializers.OptionalField(
         serializer_class=ParameterSerializer,
         serializer_kwargs={
+            'label': _('Parameters'),
             'many': True,
             'read_only': True,
             'allow_null': True,

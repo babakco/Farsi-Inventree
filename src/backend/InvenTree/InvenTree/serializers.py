@@ -989,7 +989,7 @@ class CustomStatusSerializerMixin(serializers.Serializer):
     object (N+1).
     """
 
-    status_text = serializers.SerializerMethodField()
+    status_text = serializers.SerializerMethodField(label=_('Status'))
 
     @extend_schema_field(serializers.CharField(allow_null=True))
     def get_status_text(self, instance) -> Optional[str]:

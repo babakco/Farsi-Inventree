@@ -199,9 +199,10 @@ export function FilterElement({
 }) {
   const setDateValue = useCallback(
     (value: DateValue) => {
-      if (value) {
-        const date = value.toString();
-        onValueChange(dayjs(date).format('YYYY-MM-DD'));
+      if (value instanceof Date && !Number.isNaN(value.getTime())) {
+        onValueChange(dayjs(value).format('YYYY-MM-DD'));
+      } else if (value) {
+        onValueChange(dayjs(value).format('YYYY-MM-DD'));
       } else {
         onValueChange('');
       }
@@ -278,6 +279,8 @@ export function FilterElement({
           label={brief ? undefined : t`Value`}
           placeholder={t`Select date value`}
           onChange={setDateValue}
+          clearable
+          withinPortal={false}
         />
       ) : (
         <DateInput

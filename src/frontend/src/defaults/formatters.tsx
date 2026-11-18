@@ -8,7 +8,7 @@ import {
   useGlobalSettingsState,
   useUserSettingsState
 } from '../states/SettingsStates';
-import { formatJalaliIntl, isJalaliLocale } from './jalali';
+import { formatJalaliIntl, isJalaliLocale, parseIsoDateLocal } from './jalali';
 
 export { formatDecimal, formatFileSize } from '@lib/functions/Formatting';
 
@@ -93,7 +93,8 @@ export function formatDate(
     return '-';
   }
 
-  const m = dayjs(date);
+  const localOnly = parseIsoDateLocal(date);
+  const m = localOnly ? dayjs(localOnly) : dayjs(date);
 
   if (m.isValid()) {
     if (isJalaliLocale()) {

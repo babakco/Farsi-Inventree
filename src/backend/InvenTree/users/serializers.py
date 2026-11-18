@@ -231,7 +231,7 @@ class UserSerializer(InvenTreeModelSerializer):
 class ApiTokenSerializer(InvenTreeModelSerializer):
     """Serializer for the ApiToken model."""
 
-    in_use = serializers.SerializerMethodField(read_only=True)
+    in_use = serializers.SerializerMethodField(read_only=True, label=_('In Use'))
     user = serializers.PrimaryKeyRelatedField(
         queryset=User.objects.all(), required=False
     )
@@ -275,6 +275,10 @@ class ApiTokenSerializer(InvenTreeModelSerializer):
             'token_version',
             'revocation_reason',
         ]
+        extra_kwargs = {
+            'token': {'label': _('Token')},
+            'active': {'label': _('Active')},
+        }
 
     def validate_expiry(self, expiry):
         """Ensure that the expiry date is within the allowed token lifetime."""
@@ -338,6 +342,7 @@ class GroupSerializer(FilterableSerializerMixin, InvenTreeModelSerializer):
     roles = OptionalField(
         serializer_class=RuleSetSerializer,
         serializer_kwargs={
+            'label': _('Roles'),
             'source': 'rule_sets',
             'many': True,
             'read_only': True,
@@ -350,6 +355,7 @@ class GroupSerializer(FilterableSerializerMixin, InvenTreeModelSerializer):
     users = OptionalField(
         serializer_class=UserSerializer,
         serializer_kwargs={
+            'label': _('Users'),
             'source': 'user_set',
             'many': True,
             'read_only': True,
@@ -389,7 +395,7 @@ class ExtendedUserSerializer(UserSerializer):
     # Write-only field, for updating the groups associated with the user
     group_ids = serializers.PrimaryKeyRelatedField(
         queryset=Group.objects.all(), many=True, write_only=True, required=False,
-        label=_('Group ids'),
+        label=_('Groups'),
     )
 
     is_staff = serializers.BooleanField(
