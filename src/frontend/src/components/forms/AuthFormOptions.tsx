@@ -16,7 +16,7 @@ export function AuthFormOptions({
   const [server] = useServerApiState(useShallow((state) => [state.server]));
 
   return (
-    <Center mx={'md'}>
+    <Center mx={'md'} mt='xs'>
       <Group>
         <ColorToggle />
         <LanguageToggle />

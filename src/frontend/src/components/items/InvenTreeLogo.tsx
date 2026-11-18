@@ -4,6 +4,7 @@ import { type ReactNode, forwardRef } from 'react';
 import { NavLink } from 'react-router-dom';
 
 import { useShallow } from 'zustand/react/shallow';
+import { generateUrl } from '../../functions/urls';
 import { useServerApiState } from '../../states/ServerApiState';
 import InvenTreeIcon from './inventree.svg';
 
@@ -34,7 +35,7 @@ export function InvenTreeLogo(): ReactNode {
   if (server.server && server.customize?.logo) {
     return (
       <img
-        src={server.customize.logo}
+        src={generateUrl(server.customize.logo)}
         alt={t`InvenTree Logo`}
         height={28}
         className='lad-logo'

@@ -11,7 +11,7 @@ import { useLocalState } from '../states/LocalState';
 import { useServerApiState } from '../states/ServerApiState';
 import { fetchGlobalStates } from '../states/states';
 
-export const defaultLocale = 'en';
+export const defaultLocale = 'fa';
 
 /*
  * Locales which require right-to-left (RTL) layout direction.
@@ -100,8 +100,11 @@ export function LanguageContext({
     }
 
     if (locale != activeLocale) {
-      setActiveLocale(locale);
-      activateLocale(locale);
+      activateLocale(locale).then(() => {
+        if (isMounted.current) {
+          setActiveLocale(locale);
+        }
+      });
     }
   }, [activeLocale, language, server.default_locale, defaultLocale]);
 
@@ -207,7 +210,7 @@ export function LanguageContext({
 
   return (
     <DirectionProvider
-      key={isRTL ? 'rtl' : 'ltr'}
+      key={`${isRTL ? 'rtl' : 'ltr'}-${activeLocale || defaultLocale}`}
       initialDirection={isRTL ? 'rtl' : 'ltr'}
       detectDirection={false}
     >
