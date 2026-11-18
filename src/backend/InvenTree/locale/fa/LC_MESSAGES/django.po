@@ -13828,3 +13828,12 @@ msgstr "محل نگهداری پیش‌فرض دسته"
 
 msgid "Parent default location"
 msgstr "محل پیش‌فرض دسته والد"
+
+msgid "Password-based authentication"
+msgstr "احراز هویت با رمز عبور"
+
+msgid "Disabled"
+msgstr "غیرفعال"
+
+msgid "Whether the user will be able to authenticate using a password or not. If disabled, they may still be able to authenticate using other backends, such as Single Sign-On or LDAP."
+msgstr "تعیین می‌کند کاربر بتواند با رمز عبور وارد شود یا خیر. در صورت غیرفعال‌بودن، کاربر همچنان می‌تواند از طریق سایر روش‌ها مانند ورود یکپارچه (SSO) یا LDAP وارد شود."

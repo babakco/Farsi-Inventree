@@ -90,3 +90,15 @@ textarea {
 [data-mantine-color-scheme="dark"] .lad-logo {
   filter: brightness(0) invert(1);
 }
+
+/* Enforce Vazirmatn across native form controls and Mantine portals */
+html,
+body,
+button,
+input,
+textarea,
+select,
+optgroup,
+[class*="mantine-"]:not([class*="tabler-icon"]):not([style*="inventree-icon-font"]) {
+  font-family: 'Vazirmatn', 'Segoe UI', Tahoma, sans-serif;
+}

@@ -208,3 +208,8 @@ urlpatterns += [
         name='index',
     )
 ]
+
+import sys as _sys
+if not any(cmd in _sys.argv for cmd in ('makemigrations', 'migrate', 'squashmigrations')):
+    from InvenTree.admin_l10n import apply_persian_admin_labels as _apply_persian_admin_labels
+    _apply_persian_admin_labels()

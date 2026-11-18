@@ -107,6 +107,9 @@ class InvenTreeConfig(AppConfig):
         from InvenTree import sso
 
         social_account_updated.connect(sso.ensure_sso_groups)
+        if not any(c in sys.argv for c in ('makemigrations', 'migrate', 'squashmigrations')):
+            from InvenTree.admin_l10n import apply_persian_admin_labels
+            apply_persian_admin_labels()
 
     @ignore_ready_warning
     def remove_obsolete_tasks(self):
