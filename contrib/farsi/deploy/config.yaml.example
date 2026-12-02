@@ -1,0 +1,58 @@
+# Sample InvenTree configuration for Farsi-Inventree
+# Copy to config.yaml and replace all placeholder values before running.
+
+# Path to Django secret key file (auto-generated on first run if missing)
+secret_key_file: /opt/inventree/data/secret_key.txt
+
+debug: false
+
+# Allowed hostnames (add your domain and/or server IP)
+allowed_hosts:
+  - inventory.example.com
+  - localhost
+  - 127.0.0.1
+
+# Trusted origins for CSRF (required when serving over HTTPS)
+trusted_origins:
+  - https://inventory.example.com
+
+# Default language & timezone
+language: fa
+timezone: Asia/Tehran
+
+# Database configuration (PostgreSQL recommended for production)
+database:
+  ENGINE: django.db.backends.postgresql
+  NAME: inventree
+  USER: inventree
+  PASSWORD: CHANGE_ME_STRONG_DB_PASSWORD
+  HOST: 127.0.0.1
+  PORT: 5432
+
+# Redis cache & background worker
+cache:
+  host: 127.0.0.1
+  port: 6379
+  db: 0
+
+# Enable plugin system (required for lad_project module)
+plugins_enabled: true
+
+# Supported currencies (IRR first for Iranian Rial)
+currencies:
+  - IRR
+  - USD
+  - EUR
+
+# Cookie security (set true when HTTPS is enabled)
+cookie:
+  secure: true
+
+# Optional UI customization
+customize:
+  splash: /static/img/lad-login-bg2.png
+  login_message: |
+    <div style="direction:rtl; text-align:right; font-family:'Vazirmatn',sans-serif;">
+      <b>سامانه مدیریت انبار و موجودی</b><br/>
+      لطفاً با نام کاربری و رمز عبور سازمانی خود وارد شوید.
+    </div>

@@ -1,0 +1,107 @@
+{% load i18n report barcode inventree_extras jalali %}
+<!DOCTYPE html><html dir="rtl" lang="fa"><head><meta charset="utf-8"><style>
+@page {
+    size: {{ page_size|default:"A4" }};
+    margin: 18mm 16mm 18mm 16mm;
+    @bottom-left {
+        content: "صفحه " counter(page) " از " counter(pages);
+        font-family: 'Vazirmatn', sans-serif;
+        font-size: 8pt;
+        color: #555;
+    }
+    @bottom-right {
+        content: "شرکت لاد ارتباط قشم — سامانه مدیریت انبار و تولید";
+        font-family: 'Vazirmatn', sans-serif;
+        font-size: 8pt;
+        color: #555;
+    }
+}
+body {
+    font-family: 'Vazirmatn', 'DejaVu Sans', sans-serif;
+    direction: rtl;
+    text-align: right;
+    font-size: 9.5pt;
+    color: #1a202c;
+    line-height: 1.55;
+}
+.hdr {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 2px solid #1d2b3f;
+    padding-bottom: 8px;
+    margin-bottom: 14px;
+}
+.hdr h1 {
+    font-size: 14pt;
+    margin: 0 0 4px 0;
+    color: #1d2b3f;
+}
+.hdr .meta {
+    font-size: 8.5pt;
+    color: #4a5568;
+}
+.hdr img.logo {
+    max-height: 15mm;
+    max-width: 45mm;
+}
+.box {
+    background: #f7f9fc;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 10px 12px;
+    margin-bottom: 14px;
+}
+.grid {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 14px;
+}
+.grid td {
+    padding: 4px 8px;
+    border: none;
+    vertical-align: top;
+    font-size: 9pt;
+}
+table.items {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 6px;
+    font-size: 8.8pt;
+}
+table.items th {
+    background: #1d2b3f;
+    color: #ffffff;
+    padding: 7px 8px;
+    border: 1px solid #1d2b3f;
+    font-weight: 600;
+    text-align: right;
+}
+table.items td {
+    padding: 6px 8px;
+    border: 1px solid #cbd5e1;
+    vertical-align: middle;
+}
+table.items tr:nth-child(even) td {
+    background: #f8fafc;
+}
+.mono {
+    direction: ltr;
+    unicode-bidi: isolate;
+    display: inline-block;
+    font-family: 'Vazirmatn', monospace;
+}
+.sign {
+    margin-top: 24px;
+    width: 100%;
+    border-collapse: collapse;
+}
+.sign td {
+    width: 33%;
+    text-align: center;
+    padding-top: 26px;
+    border-top: 1px dashed #94a3b8;
+    font-size: 8.5pt;
+    color: #475569;
+}
+</style></head><body><div class="hdr"><div><h1>رسید واگذاری / بازگشت امانی <span class="mono">{{ reference }}</span></h1><div class="meta">تحویل‌گیرنده / تیم: <b>{% if customer %}{{ customer.name }}{% else %}-{% endif %}</b> | تاریخ چاپ: <span class="mono">{{ date|jalali }}</span></div></div><div><img class="logo" src="{% logo_image %}" alt="LADtelecom"></div></div><div class="box"><table class="grid"><tr><td><b>وضعیت:</b> {{ order.get_status_display }}</td><td><b>تاریخ ثبت:</b> <span class="mono">{% if order.creation_date %}{{ order.creation_date|jalali }}{% else %}-{% endif %}</span></td><td><b>موعد بازگشت:</b> <span class="mono">{% if order.target_date %}{{ order.target_date|jalali }}{% else %}-{% endif %}</span></td></tr><tr><td colspan="3"><b>شرح پروژه / مأموریت:</b> {{ description }}</td></tr></table></div><table class="items"><thead><tr><th>#</th><th>تجهیز / ابزار</th><th>شماره سریال / بچ</th><th>تعداد</th><th>تاریخ بازگشت</th><th>توضیحات</th></tr></thead><tbody>{% for line in lines.all %}<tr><td class="mono">{{ forloop.counter }}</td><td><b>{{ line.item.part.name }}</b><br><small>{{ line.item.part.description }}</small></td><td class="mono">{% if line.item.serial %}{{ line.item.serial }}{% else %}{{ line.item.batch }}{% endif %}</td><td class="mono">{% decimal line.quantity %}</td><td class="mono">{% if line.received_date %}{{ line.received_date|jalali }}{% else %}در اختیار تیم{% endif %}</td><td>{{ line.notes }}</td></tr>{% endfor %}</tbody></table><table class="sign"><tr><td>تنظیم‌کننده / مسئول مربوطه</td><td>تأیید مدیر انبار / تولید</td><td>تحویل‌گیرنده</td></tr></table></body></html>

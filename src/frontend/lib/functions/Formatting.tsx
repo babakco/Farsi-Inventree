@@ -61,16 +61,33 @@ export function formatCurrencyValue(
 
   value *= options.multiplier ?? 1;
 
-  // Extract locale information
-  const locale = options.locale || navigator.language || 'en-US';
+  // Extract locale information.
+  //
+  // LADtelecom fa patch: the UI runs in Persian (document.documentElement.lang
+  // = 'fa') while the browser may report en-US. Using navigator.language here
+  // rendered Rial prices as "IRR 128,828,987" in Latin digits instead of the
+  // Persian "ریال ۱۲۸٬۸۲۸٬۹۸۷". Prefer the document locale so currency follows
+  // the same locale as the rest of the UI.
+  const docLang =
+    typeof document !== 'undefined' && document.documentElement.lang
+      ? document.documentElement.lang
+      : undefined;
+  const locale = options.locale || docLang || navigator.language || 'en-US';
 
-  const minDigits = options.minDigits ?? 0;
-  const maxDigits = options.digits ?? 6;
+  const currency = options.currency || 'IRR';
+
+  // LADtelecom fa patch: the Rial has no practically meaningful subunit, so
+  // render whole Rials instead of "۱۲۸٬۸۲۸٬۹۸۷٫۴۲". Exact values stay in the
+  // database (numeric(19,6)); only the display is rounded.
+  const isRial = currency === 'IRR';
+
+  const minDigits = isRial ? 0 : (options.minDigits ?? 0);
+  const maxDigits = isRial ? 0 : (options.digits ?? 6);
 
   try {
     const formatter = new Intl.NumberFormat(locale, {
       style: 'currency',
-      currency: options.currency || 'USD',
+      currency,
       maximumFractionDigits: Math.max(minDigits, maxDigits),
       minimumFractionDigits: Math.min(minDigits, maxDigits)
     });

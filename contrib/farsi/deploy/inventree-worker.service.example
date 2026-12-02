@@ -1,0 +1,29 @@
+[Unit]
+Description=InvenTree background worker (django-q2 qcluster)
+Documentation=https://docs.inventree.org
+After=network.target postgresql.service redis-server.service inventree-web.service
+Requires=inventree-web.service
+
+[Service]
+Type=simple
+User=inventree
+Group=inventree
+WorkingDirectory=/opt/inventree/src/src/backend/InvenTree
+Environment="INVENTREE_CONFIG_FILE=/opt/inventree/src/config/config.yaml"
+Environment="INVENTREE_MEDIA_ROOT=/opt/inventree/media"
+Environment="INVENTREE_STATIC_ROOT=/opt/inventree/static"
+Environment="INVENTREE_BACKUP_DIR=/opt/inventree/backup"
+Environment="PATH=/opt/inventree/src/env/bin:/usr/local/bin:/usr/bin:/bin"
+ExecStart=/opt/inventree/src/env/bin/python manage.py qcluster
+Restart=always
+RestartSec=10
+KillSignal=SIGTERM
+TimeoutStopSec=60
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ReadWritePaths=/opt/inventree
+
+[Install]
+WantedBy=multi-user.target

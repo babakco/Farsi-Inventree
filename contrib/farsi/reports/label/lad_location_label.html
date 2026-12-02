@@ -1,0 +1,53 @@
+{% load l10n report barcode %}
+<!DOCTYPE html><html dir="rtl" lang="fa"><head><meta charset="utf-8"><style>
+@page {
+    margin: 0mm;
+    size: {{ width }}mm {{ height }}mm;
+}
+body {
+    font-family: 'Vazirmatn', 'DejaVu Sans', sans-serif;
+    direction: rtl;
+    margin: 0;
+    padding: 0;
+    color: #111;
+    background: #fff;
+}
+.lbl {
+    width: {{ width }}mm;
+    height: {{ height }}mm;
+    box-sizing: border-box;
+    padding: 1.5mm;
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2mm;
+}
+.qr {
+    width: calc({{ height }}mm - 3mm);
+    height: calc({{ height }}mm - 3mm);
+    image-rendering: pixelated;
+}
+.meta {
+    flex: 1;
+    overflow: hidden;
+    font-size: 7.5pt;
+    line-height: 1.35;
+}
+.title {
+    font-weight: 700;
+    font-size: 8.5pt;
+    color: #1d2b3f;
+    margin-bottom: 0.6mm;
+}
+.mono {
+    direction: ltr;
+    unicode-bidi: isolate;
+    display: inline-block;
+    font-weight: 600;
+}
+.sub {
+    font-size: 6.5pt;
+    color: #444;
+}
+</style></head><body><div class="lbl"><img class="qr" src="{% qrcode qr_data %}" alt="QR"><div class="meta"><div class="title">{{ location.name }}</div><div class="sub">{{ location.pathstring }}</div>{% if location.description %}<div class="sub">{{ location.description|truncatechars:44 }}</div>{% endif %}</div></div></body></html>

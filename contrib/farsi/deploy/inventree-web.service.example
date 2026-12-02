@@ -1,0 +1,29 @@
+[Unit]
+Description=InvenTree web server (gunicorn)
+Documentation=https://docs.inventree.org
+After=network.target postgresql.service redis-server.service
+Wants=postgresql.service redis-server.service
+
+[Service]
+Type=notify
+User=inventree
+Group=inventree
+WorkingDirectory=/opt/inventree/src/src/backend/InvenTree
+Environment="INVENTREE_CONFIG_FILE=/opt/inventree/src/config/config.yaml"
+Environment="INVENTREE_MEDIA_ROOT=/opt/inventree/media"
+Environment="INVENTREE_STATIC_ROOT=/opt/inventree/static"
+Environment="INVENTREE_BACKUP_DIR=/opt/inventree/backup"
+Environment="PATH=/opt/inventree/src/env/bin:/usr/local/bin:/usr/bin:/bin"
+ExecStart=/opt/inventree/src/env/bin/gunicorn -c gunicorn.conf.py -b 127.0.0.1:8000 -w 4 InvenTree.wsgi
+Restart=always
+RestartSec=5
+KillSignal=SIGTERM
+TimeoutStopSec=30
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ReadWritePaths=/opt/inventree
+
+[Install]
+WantedBy=multi-user.target

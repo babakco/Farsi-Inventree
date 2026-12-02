@@ -103,8 +103,11 @@ node_modules/
 # maintenance locker
 maintenance_mode_state.txt
 
-# plugin dev directory
-src/backend/InvenTree/plugins/
+# plugin dev directory (track lad_project module, ignore other dev plugins & backups)
+src/backend/InvenTree/plugins/*
+!src/backend/InvenTree/plugins/__init__.py
+!src/backend/InvenTree/plugins/lad_project/
+*.bak-*
 
 # Compiled translation files
 *.mo

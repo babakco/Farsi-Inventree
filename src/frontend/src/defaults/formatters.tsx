@@ -18,9 +18,7 @@ export { formatDecimal, formatFileSize } from '@lib/functions/Formatting';
 export function formatCurrency(
   value: number | string | null | undefined,
   options: FormatCurrencyOptionsInterface = {
-    digits: 6,
-    minDigits: 0,
-    currency: 'USD',
+    currency: 'IRR',
     multiplier: 1
   }
 ) {
@@ -34,7 +32,7 @@ export function formatCurrency(
     (Number(global_settings.PRICING_DECIMAL_PLACES_MIN) ?? 0);
 
   options.currency =
-    options?.currency || global_settings.INVENTREE_DEFAULT_CURRENCY || 'USD';
+    options?.currency || global_settings.INVENTREE_DEFAULT_CURRENCY || 'IRR';
 
   return formatCurrencyValue(value, options);
 }

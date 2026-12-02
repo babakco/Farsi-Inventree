@@ -1,3 +1,9 @@
+> **🇮🇷 Farsi-Inventree** — نسخهٔ تمام‌فارسی، راست‌به‌چپ (RTL)، فونت Vazirmatn، تقویم جلالی و ماژول مدیریت پروژه (`lad_project`) بر پایهٔ InvenTree `1.7.2`
+>
+> 📖 **[معرفی کامل فارسی (README_FA.md)](README_FA.md)** | 🚀 **[راهنمای نصب گام‌به‌گام (contrib/farsi/INSTALL_FA.md)](contrib/farsi/INSTALL_FA.md)**
+
+---
+
 <div align="center">
   <img src="assets/images/logo/inventree.png" alt="InvenTree logo" width="200" height="auto" />
   <h1>InvenTree</h1>
