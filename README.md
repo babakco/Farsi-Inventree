@@ -1,8 +1,25 @@
-> **🇮🇷 Farsi-Inventree** — نسخهٔ تمام‌فارسی، راست‌به‌چپ (RTL)، فونت Vazirmatn، تقویم جلالی و ماژول مدیریت پروژه (`lad_project`) بر پایهٔ InvenTree `1.7.2`
->
-> 📖 **[معرفی کامل فارسی (README_FA.md)](README_FA.md)** | 🚀 **[راهنمای نصب گام‌به‌گام (contrib/farsi/INSTALL_FA.md)](contrib/farsi/INSTALL_FA.md)**
+<div dir="rtl" align="right">
+
+# 🇮🇷 اینونتوری فارسی — Farsi-Inventree
+
+نسخهٔ کامل فارسی، راست‌به‌چپ و بومی‌سازی‌شدهٔ **[InvenTree](https://github.com/inventree/inventree)** (نسخهٔ `1.7.2`) برای مدیریت انبار، خرید، تولید و **پرونده‌های پروژه** — با تقویم جلالی، ریال ایران و فونت وزیرمتن.
+
+| | قابلیت |
+|---|---|
+| 🇮🇷 | رابط کاربری تمام‌فارسی و RTL در وب، پنل ادمین و گزارش‌های PDF |
+| 📅 | تقویم جلالی در نمایش، انتخاب‌گر تاریخ و فیلترها |
+| 💰 | واحد پول ریال ایران با قالب‌بندی و تبدیل درجای داده‌ها |
+| 📁 | ماژول «پروندهٔ پروژه»: تراز کالا، مجریان، کارگاه پیمانکار، تأیید بازرس و خروجی اکسل |
+| 🧾 | قالب‌های فارسی گزارش PDF و برچسب QR |
+| 📚 | راهنمای آموزشی وب ۲۷ صفحه‌ای + کتاب PDF ۱۴۰ صفحه‌ای |
+
+**[📖 معرفی کامل فارسی](README_FA.md)** · **[🚀 راهنمای نصب](contrib/farsi/INSTALL_FA.md)** · **[🖼 تصاویر](README_FA.md#تصاویر)**
+
+</div>
 
 ---
+
+> The English content below is the upstream InvenTree README, kept for reference. For the Persian edition see **[README_FA.md](README_FA.md)**.
 
 <div align="center">
   <img src="assets/images/logo/inventree.png" alt="InvenTree logo" width="200" height="auto" />
