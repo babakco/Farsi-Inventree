@@ -1203,6 +1203,171 @@ class ProjectContractorTransfer(InvenTree.models.InvenTreeModel):
                 )
 
 
+class ContractorSite(InvenTree.models.InvenTreeModel):
+    """The stock location where one contractor receives goods.
+
+    A transfer order can only point at a ``StockLocation``, so the contractor
+    becomes a *destination* by binding their workshop location to the company:
+
+        destination of the transfer order  →  ContractorSite  →  company
+
+    The binding is global (one workshop belongs to one contractor company) and
+    is what lets a project case answer "which contractor did this order go to?"
+    straight from the order, without a manual choice.
+    """
+
+    class Meta:
+        """Metaclass options."""
+
+        verbose_name = 'کارگاه پیمانکار (مقصد حواله)'
+        verbose_name_plural = 'کارگاه‌های پیمانکاران'
+        ordering = ['company__name', 'pk']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['location'], name='lad_project_unique_contractor_site'
+            )
+        ]
+
+    @staticmethod
+    def get_api_url():
+        """Return the API URL for contractor sites."""
+        return '/plugin/lad-project/api/contractor-site/'
+
+    company = models.ForeignKey(
+        'company.Company',
+        on_delete=models.PROTECT,
+        related_name='contractor_sites',
+        verbose_name='پیمانکار (شرکت)',
+        help_text='شرکتی که کالا را در این کارگاه تحویل می‌گیرد',
+    )
+
+    location = models.OneToOneField(
+        'stock.StockLocation',
+        on_delete=models.PROTECT,
+        related_name='contractor_site',
+        verbose_name='محل کارگاه',
+        help_text='همان محلی که در «مقصد» حوالهٔ انتقال انتخاب می‌شود',
+    )
+
+    name = models.CharField(
+        max_length=150,
+        blank=True,
+        verbose_name='نام کارگاه',
+        help_text='اگر خالی بماند نام شرکت استفاده می‌شود',
+    )
+
+    active = models.BooleanField(default=True, verbose_name='فعال')
+
+    notes = models.TextField(blank=True, verbose_name='یادداشت')
+
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='زمان ثبت')
+
+    def __str__(self):
+        """Return a short representation of the workshop."""
+        return f'{self.display_name} ({self.location.name})'
+
+    @property
+    def display_name(self) -> str:
+        """Return the workshop name, falling back to the company name."""
+        return self.name or (self.company.name if self.company_id else '')
+
+    def save(self, *args, **kwargs):
+        """Default the workshop name to the contractor company name."""
+        if not self.name and self.company_id:
+            self.name = self.company.name
+
+        super().save(*args, **kwargs)
+
+
+def contractor_site_for_location(location):
+    """Return the contractor workshop a stock location belongs to.
+
+    Walks up the location tree, so goods parked in a sub-shelf of the workshop
+    (``کارگاه پیمانکار / پیمانکار الف / قفسه ۲``) still resolve to the
+    contractor. Returns ``None`` when the location is not a contractor workshop.
+    """
+    node = location
+    depth = 0
+
+    # A location tree is shallow; the guard only protects against a cycle in
+    # hand-edited data.
+    while node is not None and depth < 32:
+        site = getattr(node, 'contractor_site', None)
+
+        if site is not None and site.active:
+            return site
+
+        node = node.parent
+        depth += 1
+
+    return None
+
+
+class ProjectOrderParty(InvenTree.models.InvenTreeModel):
+    """Contractor (executor) and recipient typed on a transfer order itself.
+
+    The names belong to the *order*, not to the case link: they are entered
+    while the order is created, before (or without) attaching it to a project
+    case, and they are what the project-case Excel report prints in the
+    «پیمانکار (مجری)» and «تحویل گیرنده» columns.
+
+    ``ProjectCaseOrder.contractor`` stays the accounting assignment inside a
+    case; ``contractor_name`` here is the human-readable contractor that the
+    warehouse clerk writes on the order.
+    """
+
+    class Meta:
+        """Metaclass options."""
+
+        verbose_name = 'پیمانکار و تحویل گیرندهٔ حواله'
+        verbose_name_plural = 'پیمانکاران و تحویل گیرندگان حواله'
+        ordering = ['pk']
+
+    @staticmethod
+    def get_api_url():
+        """Return the API URL for order party records."""
+        return '/plugin/lad-project/api/order-party/'
+
+    order = models.OneToOneField(
+        'order.TransferOrder',
+        on_delete=models.CASCADE,
+        related_name='project_party',
+        verbose_name='حواله',
+    )
+
+    contractor_name = models.CharField(
+        max_length=200,
+        blank=True,
+        verbose_name='نام پیمانکار (مجری)',
+        help_text='پیمانکار یا مجری‌ای که این حواله برای او صادر می‌شود',
+    )
+
+    recipient_name = models.CharField(
+        max_length=200,
+        blank=True,
+        verbose_name='نام تحویل گیرنده',
+        help_text='شخص یا تیمی که کالا را در پروژه تحویل می‌گیرد',
+    )
+
+    updated_at = models.DateTimeField(auto_now=True, verbose_name='زمان ویرایش')
+
+    updated_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='project_order_parties',
+        verbose_name='ثبت‌کننده',
+    )
+
+    def __str__(self):
+        """Return a short representation of the party record."""
+        return (
+            f'{self.order.reference}: {self.contractor_name or "بدون مجری"} → '
+            f'{self.recipient_name or "بدون تحویل گیرنده"}'
+        )
+
+
 class ProjectCaseOrder(InvenTree.models.InvenTreeModel):
     """Links a transfer order to a project case, in one of three roles."""
 

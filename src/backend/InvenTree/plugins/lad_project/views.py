@@ -364,6 +364,189 @@ def _contractor_company_name(contractor) -> str:
     return contractor.company.name
 
 
+def order_party(order):
+    """Return the contractor/recipient record typed on an order, if any.
+
+    The reverse one-to-one raises ``RelatedObjectDoesNotExist`` (an
+    ``AttributeError`` subclass) when no names were recorded yet, so ``getattr``
+    with a default is the safe read.
+    """
+    if order is None:
+        return None
+
+    return getattr(order, 'project_party', None)
+
+
+def _party_contractor_name(order) -> str:
+    """Return the contractor name typed on the order, or an empty string."""
+    party = order_party(order)
+
+    return party.contractor_name.strip() if party is not None else ''
+
+
+def _party_recipient_name(order) -> str:
+    """Return the recipient name typed on the order, or an empty string."""
+    party = order_party(order)
+
+    return party.recipient_name.strip() if party is not None else ''
+
+
+def _order_contractor_label(order, link=None) -> str:
+    """Return the contractor of an order.
+
+    Priority: the name typed on the order, then the contractor whose workshop
+    the order physically points at (destination for an outgoing order, origin
+    for consume/return), and finally the executor assigned inside the case.
+    """
+    name = _party_contractor_name(order)
+
+    if name:
+        return name
+
+    site_name = _order_site_contractor_name(
+        order, link.role if link is not None else None
+    )
+
+    if site_name:
+        return site_name
+
+    contractor = link.contractor if link is not None and link.contractor_id else None
+
+    return _contractor_name(contractor)
+
+
+def _set_order_party(order, user=None, contractor_name=None, recipient_name=None):
+    """Write (or create) the contractor/recipient names of one order.
+
+    Only the names that are given are touched, so the caller can fill the
+    contractor name from a case executor without wiping the recipient and vice
+    versa. Returns the party record, or None when there was nothing to write.
+    """
+    models = models_module()
+
+    updates = {}
+
+    if contractor_name is not None:
+        updates['contractor_name'] = str(contractor_name).strip()
+
+    if recipient_name is not None:
+        updates['recipient_name'] = str(recipient_name).strip()
+
+    if not updates:
+        return order_party(order)
+
+    for field, value in updates.items():
+        if len(value) > models.ProjectOrderParty._meta.get_field(field).max_length:
+            raise ValidationError(
+                {
+                    field: 'حداکثر {} نویسه مجاز است.'.format(
+                        models.ProjectOrderParty._meta.get_field(field).max_length
+                    )
+                }
+            )
+
+    party, _created = models.ProjectOrderParty.objects.get_or_create(order=order)
+
+    for field, value in updates.items():
+        setattr(party, field, value)
+
+    if user is not None and getattr(user, 'is_authenticated', False):
+        party.updated_by = user
+
+    party.save()
+
+    return party
+
+
+def _counterpart_location(order, role=None):
+    """Return the location that names the order's counterpart contractor.
+
+    An outgoing order hands goods to the *destination*; a consume or return
+    order takes them back from the *origin* - that is the side that belongs to
+    the contractor workshop.
+    """
+    models = models_module()
+
+    if role is None:
+        role = (
+            models.CaseOrderRole.CONSUME.value
+            if order.consume
+            else models.CaseOrderRole.OUT.value
+        )
+
+    location = (
+        order.destination
+        if role == models.CaseOrderRole.OUT.value
+        else order.take_from
+    )
+
+    return location
+
+
+def _contractor_site_for_order(order, role=None):
+    """Return the contractor workshop the order physically points at."""
+    if order is None:
+        return None
+
+    location = _counterpart_location(order, role)
+
+    if location is None:
+        return None
+
+    return models_module().contractor_site_for_location(location)
+
+
+def _order_site_contractor_name(order, role=None) -> str:
+    """Return the contractor company name resolved from the order location."""
+    site = _contractor_site_for_order(order, role)
+
+    if site is None or not site.company_id:
+        return ''
+
+    return site.company.name
+
+
+def _order_contractor_names(order, role=None) -> dict:
+    """Return every contractor name an order carries, for reports and UI."""
+    site = _contractor_site_for_order(order, role)
+
+    return {
+        'site_company': site.company.name if site is not None and site.company_id else '',
+        'site_company_id': site.company_id if site is not None else None,
+        'site_name': site.display_name if site is not None else '',
+        'site_location': site.location.name if site is not None else '',
+    }
+
+
+def _serialize_contractor_site(site) -> dict:
+    """Serialize one contractor workshop binding."""
+    return {
+        'pk': site.pk,
+        'company': site.company_id,
+        'company_name': site.company.name if site.company_id else '',
+        'location': site.location_id,
+        'location_name': site.location.name if site.location_id else '',
+        'location_path': site.location.pathstring if site.location_id else '',
+        'name': site.name,
+        'display_name': site.display_name,
+        'active': site.active,
+        'notes': site.notes,
+    }
+
+
+def _case_recipient_names(case) -> list:
+    """Return the distinct recipient names typed on the orders of a case."""
+    names = []
+
+    for link in case.order_links.all():
+        name = _party_recipient_name(link.order)
+
+        if name and name not in names:
+            names.append(name)
+
+    return names
+
+
 def _contractor_side(role: str) -> str:
     """Describe the executor's side of the goods movement."""
     if role == 'return':
@@ -412,6 +595,7 @@ def _serialize_link(link) -> dict:
     """Serialize one order-to-case link."""
     contractor = link.contractor if link.contractor_id else None
     side = _contractor_side(link.role)
+    order = link.order if link.order_id else None
 
     return {
         'pk': link.pk,
@@ -426,6 +610,11 @@ def _serialize_link(link) -> dict:
         if link.contractor_id
         else None,
         'contractor_company_name': _contractor_company_name(contractor),
+        # Names typed on the order form itself (see ProjectOrderParty): the
+        # contractor written by the clerk and the person receiving the goods.
+        'order_contractor_name': _party_contractor_name(order),
+        'recipient_name': _party_recipient_name(order),
+        **_order_contractor_names(order, link.role),
         'status': link.order.status if link.order_id else None,
         'status_label': str(link.order.get_status_display()) if link.order_id else '',
         'consume': link.order.consume if link.order_id else False,
@@ -460,6 +649,12 @@ def _serialize_report(report) -> dict:
         'contractor': contractor.pk if contractor is not None else None,
         'contractor_name': _contractor_name(contractor),
         'contractor_company_name': _contractor_company_name(contractor),
+        'order_contractor_name': _party_contractor_name(report.order)
+        if report.order_id
+        else '',
+        'recipient_name': _party_recipient_name(report.order)
+        if report.order_id
+        else '',
         'contractor_side': (
             _contractor_side(link.role)
             if link is not None and contractor is not None
@@ -782,7 +977,7 @@ def _serialize_case(case, detail: bool = False) -> dict:
         'has_contractors': bool(contractors),
         'contractor_names': [item.display_name for item in contractors],
         'contractor_options': [
-            {'pk': item.pk, 'name': item.display_name}
+            {'pk': item.pk, 'name': item.display_name, 'company': item.company_id}
             for item in contractors
             if item.active
         ],
@@ -807,14 +1002,14 @@ def _serialize_case(case, detail: bool = False) -> dict:
         data['links'] = [
             _serialize_link(link)
             for link in case.order_links.select_related(
-                'order', 'contractor__company'
+                'order__project_party', 'order', 'contractor__company'
             ).order_by('pk')
         ]
         data['reports'] = [
             _serialize_report(item)
-            for item in case.reports.select_related('order').prefetch_related(
-                'order__project_case_links__contractor__company'
-            )
+            for item in case.reports.select_related(
+                'order__project_party'
+            ).prefetch_related('order__project_case_links__contractor__company')
         ]
         data['approvals'] = [
             _serialize_approval(item) for item in case.approvals.select_related(
@@ -885,7 +1080,7 @@ def api_lookup(request):
         TransferOrder.objects.filter(
             status__in=[10, 20, 25, 30],  # pending / issued / on hold / complete
         )
-        .select_related('destination', 'take_from')
+        .select_related('destination', 'take_from', 'project_party')
         .order_by('-pk')[:200]
     )
 
@@ -923,6 +1118,8 @@ def api_lookup(request):
                 'status': order.status,
                 'destination': order.destination.name if order.destination_id else '',
                 'take_from': order.take_from.name if order.take_from_id else '',
+                'contractor_name': _party_contractor_name(order),
+                'recipient_name': _party_recipient_name(order),
             }
             for order in orders
         ],
@@ -934,6 +1131,12 @@ def api_lookup(request):
                 'structural': location.structural,
             }
             for location in StockLocation.objects.order_by('pathstring')[:2000]
+        ],
+        'contractor_sites': [
+            _serialize_contractor_site(site)
+            for site in models.ContractorSite.objects.select_related(
+                'company', 'location'
+            ).order_by('company__name', 'pk')
         ],
         'companies': [
             {
@@ -1895,7 +2098,7 @@ def api_case_orders(request, pk: int):
             'links': [
                 _serialize_link(link)
                 for link in case.order_links.select_related(
-                    'order', 'contractor__company'
+                    'order__project_party', 'order', 'contractor__company'
                 ).order_by('pk')
             ],
         })
@@ -1944,6 +2147,20 @@ def api_case_orders(request, pk: int):
     except ValidationError as exc:
         return _error(exc.messages[0] if exc.messages else exc)
 
+    # The workshop on the destination (out) or origin (consume/return) side of
+    # the order names its contractor. When the caller did not choose one, the
+    # order itself decides - that is what makes the transfer order a delivery
+    # request addressed to a contractor.
+    site = _contractor_site_for_order(order, role)
+
+    if not contractor_id and site is not None and site.company_id:
+        matched = case.contractors.filter(
+            company_id=site.company_id, active=True
+        ).first()
+
+        if matched is not None:
+            contractor_id = matched.pk
+
     contractor = None
 
     if contractor_id:
@@ -1956,6 +2173,19 @@ def api_case_orders(request, pk: int):
             'این پرونده مجری دارد؛ برای هر حواله باید مجری تحویل‌گیرنده '
             'یا برگشت‌دهنده را انتخاب کنید.'
         )
+
+    warning = ''
+
+    if (
+        site is not None
+        and site.company_id
+        and contractor is not None
+        and contractor.company_id != site.company_id
+    ):
+        warning = (
+            'توجه: کارگاه این حواله به «{}» تعلق دارد اما حواله به مجری «{}» '
+            'حساب شد. اگر این عمدی نیست، مقصد حواله یا مجری آن را اصلاح کنید.'
+        ).format(site.company.name, contractor.display_name)
 
     # An order belongs to at most one case: otherwise its quantities would be
     # counted in two balances at once.
@@ -1984,14 +2214,29 @@ def api_case_orders(request, pk: int):
         link.full_clean()
         link.save()
 
+        # Only what the clerk typed is stored. The case executor is *not*
+        # copied in: reporting falls back to it at read time, so changing the
+        # executor later can never leave a stale name on the order.
+        _set_order_party(
+            order,
+            request.user,
+            contractor_name=(payload.get('contractor_name') or '').strip() or None,
+            recipient_name=(payload.get('recipient_name') or '').strip() or None,
+        )
+
         sync_case_lines(case)
     except ValidationError as exc:
         return _error(exc.messages[0] if exc.messages else exc)
 
-    return JsonResponse({
+    response = {
         'success': True,
         'case': _serialize_case(case, detail=True),
-    })
+    }
+
+    if warning:
+        response['warning'] = warning
+
+    return JsonResponse(response)
 
 
 @login_required
@@ -2565,6 +2810,9 @@ def _serialize_order(order) -> dict:
         'take_from': order.take_from.name if order.take_from_id else '',
         'line_count': order.lines.count(),
         'moved': float(moved),
+        'contractor_name': _party_contractor_name(order),
+        'recipient_name': _party_recipient_name(order),
+        **_order_contractor_names(order),
     }
 
 
@@ -2587,6 +2835,74 @@ def api_order_detail(request, pk: int):
 
 
 @login_required
+@require_http_methods(['GET', 'POST'])
+def api_order_party(request, pk: int):
+    """Read (GET) or write (POST) the contractor/recipient of one order.
+
+    These are the two fields the warehouse clerk fills while entering the
+    transfer order: «نام پیمانکار (مجری)» and «نام تحویل گیرنده». They are
+    stored on the order, so an order that is not attached to a case yet keeps
+    its names and the project-case Excel report can print them.
+    """
+    from order.models import TransferOrder  # noqa: PLC0415
+
+    order = TransferOrder.objects.filter(pk=pk).first()
+
+    if order is None:
+        return _error('حواله یافت نشد.', 404)
+
+    if request.method == 'GET':
+        return JsonResponse({
+            'success': True,
+            'party': _serialize_party(order_party(order)),
+            'can_edit': _can_edit(request.user),
+        })
+
+    if not _can_edit(request.user):
+        return _error(
+            'برای ثبت نام پیمانکار و تحویل گیرنده، باید عضو گروه «مدیر انبار» یا '
+            '«انباردار و اپراتور انبار» باشید.',
+            403,
+        )
+
+    try:
+        payload = _body(request)
+        party = _set_order_party(
+            order,
+            request.user,
+            contractor_name=payload.get('contractor_name'),
+            recipient_name=payload.get('recipient_name'),
+        )
+    except ValidationError as exc:
+        return _error(exc.messages[0] if exc.messages else exc)
+
+    return JsonResponse({'success': True, 'party': _serialize_party(party)})
+
+
+def _serialize_party(party) -> dict:
+    """Serialize the contractor/recipient names of one order."""
+    if party is None:
+        return {
+            'contractor_name': '',
+            'recipient_name': '',
+            'updated_at': None,
+            'updated_by': '',
+        }
+
+    updated_by = ''
+
+    if party.updated_by_id:
+        updated_by = party.updated_by.get_full_name() or party.updated_by.username
+
+    return {
+        'contractor_name': party.contractor_name,
+        'recipient_name': party.recipient_name,
+        'updated_at': party.updated_at.isoformat() if party.updated_at else None,
+        'updated_by': updated_by,
+    }
+
+
+@login_required
 @require_http_methods(['GET'])
 def api_order_case(request, pk: int):
     """Return the project case linked to a transfer order (if any)."""
@@ -2594,7 +2910,7 @@ def api_order_case(request, pk: int):
 
     link = (
         models.ProjectCaseOrder.objects.filter(order_id=pk)
-        .select_related('case', 'order', 'contractor__company')
+        .select_related('case', 'order__project_party', 'order', 'contractor__company')
         .first()
     )
 
@@ -2609,6 +2925,211 @@ def api_order_case(request, pk: int):
 
 
 # ----------
+# Contractor workshops (مقصد حواله = کارگاه پیمانکار)
+# ----------
+
+#: Top-level location that groups every contractor workshop. Created on demand
+#: so a contractor can be added as a destination without leaving the plug-in.
+WORKSHOP_PARENT_NAME = 'کارگاه‌های پیمانکاران'
+
+
+def _ensure_workshop_parent():
+    """Return (creating it if needed) the parent location of the workshops."""
+    from stock.models import StockLocation  # noqa: PLC0415
+
+    parent = StockLocation.objects.filter(
+        parent__isnull=True, name=WORKSHOP_PARENT_NAME
+    ).first()
+
+    if parent is not None:
+        return parent
+
+    return StockLocation.objects.create(
+        name=WORKSHOP_PARENT_NAME,
+        description='محل تحویل کالا به پیمانکاران؛ مقصد حواله‌های انتقال پروژه',
+        structural=False,
+    )
+
+
+@login_required
+@require_http_methods(['GET', 'POST'])
+def api_contractor_sites(request):
+    """List (GET) or bind (POST) the workshop location of a contractor.
+
+    A transfer order can only point at a stock location, so this binding is
+    what turns "destination" into "contractor". The POST either binds an
+    existing location or creates the workshop location on the fly, which makes
+    the contractor selectable as a destination in the core transfer-order form.
+    """
+    models = models_module()
+    ContractorSite = models.ContractorSite
+
+    if request.method == 'GET':
+        sites = (
+            ContractorSite.objects.select_related('company', 'location')
+            .order_by('company__name', 'pk')
+        )
+
+        return JsonResponse({
+            'success': True,
+            'sites': [_serialize_contractor_site(site) for site in sites],
+            'can_edit': _can_edit(request.user),
+            'workshop_parent': WORKSHOP_PARENT_NAME,
+        })
+
+    if not _can_edit(request.user):
+        return _error('دسترسی مجاز نیست.', 403)
+
+    try:
+        payload = _body(request)
+        company_id = _parse_pk(payload.get('company'))
+        location_id = _parse_pk(payload.get('location'))
+        parent_id = _parse_pk(payload.get('parent'))
+    except ValidationError as exc:
+        return _error(exc.messages[0] if exc.messages else exc)
+
+    from company.models import Company  # noqa: PLC0415
+    from stock.models import StockLocation  # noqa: PLC0415
+
+    if not company_id:
+        return _error('انتخاب شرکت پیمانکار الزامی است.')
+
+    company = Company.objects.filter(pk=company_id).first()
+
+    if company is None:
+        return _error('شرکت پیمانکار یافت نشد.', 404)
+
+    if location_id:
+        location = StockLocation.objects.filter(pk=location_id).first()
+
+        if location is None:
+            return _error('محل کارگاه یافت نشد.', 404)
+    else:
+        if not payload.get('create_location'):
+            return _error(
+                'یک محل کارگاه انتخاب کنید یا با create_location کارگاه جدید بسازید.'
+            )
+
+        # No location chosen: create the workshop location so the contractor
+        # immediately appears in the destination list of a transfer order.
+        parent = (
+            StockLocation.objects.filter(pk=parent_id).first()
+            if parent_id
+            else _ensure_workshop_parent()
+        )
+
+        if parent is None:
+            return _error('محل والد کارگاه‌ها یافت نشد.', 404)
+
+        location = StockLocation.objects.create(
+            name=(payload.get('location_name') or company.name).strip(),
+            description='کارگاه پیمانکار: {}'.format(company.name),
+            parent=parent,
+            structural=False,
+        )
+
+    existing = ContractorSite.objects.filter(location=location).first()
+
+    if existing is not None and existing.company_id != company.pk:
+        return _error(
+            'این محل قبلاً به پیمانکار «{}» وصل شده است.'.format(
+                existing.company.name
+            )
+        )
+
+    if existing is None:
+        existing = ContractorSite(location=location, company=company)
+
+    existing.company = company
+    existing.name = (payload.get('name') or '').strip() or company.name
+    existing.notes = payload.get('notes') or ''
+    existing.active = bool(payload.get('active', True))
+
+    try:
+        existing.full_clean()
+        existing.save()
+    except ValidationError as exc:
+        return _error(exc.messages[0] if exc.messages else exc)
+
+    return JsonResponse({
+        'success': True,
+        'site': _serialize_contractor_site(existing),
+        'sites': [
+            _serialize_contractor_site(item)
+            for item in ContractorSite.objects.select_related(
+                'company', 'location'
+            ).order_by('company__name', 'pk')
+        ],
+    })
+
+
+@login_required
+@require_http_methods(['PATCH', 'DELETE'])
+def api_contractor_site_detail(request, pk: int):
+    """Edit (PATCH) or unbind (DELETE) one contractor workshop.
+
+    Unbinding never deletes the stock location: stock may still sit there, and
+    the location is a core record the warehouse owns.
+    """
+    models = models_module()
+    site = (
+        models.ContractorSite.objects.filter(pk=pk)
+        .select_related('company', 'location')
+        .first()
+    )
+
+    if site is None:
+        return _error('کارگاه پیمانکار یافت نشد.', 404)
+
+    if not _can_edit(request.user):
+        return _error('دسترسی مجاز نیست.', 403)
+
+    if request.method == 'DELETE':
+        site.delete()
+        return JsonResponse({'success': True})
+
+    try:
+        payload = _body(request)
+    except ValidationError as exc:
+        return _error(exc.messages[0] if exc.messages else exc)
+
+    if 'name' in payload:
+        site.name = (payload.get('name') or '').strip() or site.company.name
+
+    if 'notes' in payload:
+        site.notes = payload.get('notes') or ''
+
+    if 'active' in payload:
+        site.active = bool(payload.get('active'))
+
+    if 'company' in payload:
+        from company.models import Company  # noqa: PLC0415
+
+        try:
+            company_id = _parse_pk(payload.get('company'))
+        except ValidationError as exc:
+            return _error(exc.messages[0] if exc.messages else exc)
+
+        company = Company.objects.filter(pk=company_id).first() if company_id else None
+
+        if company is None:
+            return _error('شرکت پیمانکار یافت نشد.', 404)
+
+        site.company = company
+
+    try:
+        site.full_clean()
+        site.save()
+    except ValidationError as exc:
+        return _error(exc.messages[0] if exc.messages else exc)
+
+    return JsonResponse({
+        'success': True,
+        'site': _serialize_contractor_site(site),
+    })
+
+
+# ----------
 # Excel export (خروجی اکسل) - حواله‌های ورود و خروج + تمام داده‌های مرتبط
 # ----------
 
@@ -2619,7 +3140,9 @@ _EXCEL_CONTENT_TYPE = (
 _TX_HEADERS = [
     'ردیف',
     'پرونده',
-    'مجری',
+    'پیمانکار (مجری)',
+    'تحویل گیرنده',
+    'مجری پرونده',
     'شرکت مجری',
     'سمت مجری',
     'نقش',
@@ -2725,7 +3248,9 @@ def _write_transactions(worksheet, cases: list) -> None:
             contractor = link.contractor if link.contractor_id else None
 
             common = [
-                _contractor_name(contractor),
+                _order_contractor_label(order, link),
+                _party_recipient_name(order),
+                _contractor_name(contractor) if contractor is not None else '',
                 _contractor_company_name(contractor),
                 _contractor_side(link.role),
                 link.get_role_display(),
@@ -2767,7 +3292,10 @@ def _write_transactions(worksheet, cases: list) -> None:
 
     _style_sheet(
         worksheet,
-        [6, 12, 24, 24, 14, 20, 14, 14, 12, 12, 12, 26, 26, 40, 10, 18, 16, 30],
+        [
+            6, 12, 26, 26, 24, 24, 14, 20,
+            14, 14, 12, 12, 12, 26, 26, 40, 10, 18, 16, 30,
+        ],
     )
 
 
@@ -2787,6 +3315,7 @@ def _write_case_summary(worksheet, cases: list, exported_by: str) -> None:
             'بازرس پروژه',
             'مسئول پیگیری',
             'مجریان پرونده',
+            'تحویل‌گیرندگان حواله‌ها',
             'تعداد مجری',
             'تاریخ افتتاح',
             'تاریخ بستن',
@@ -2821,6 +3350,7 @@ def _write_case_summary(worksheet, cases: list, exported_by: str) -> None:
             if case.responsible_id
             else '',
             '، '.join(item.display_name for item in contractors) or 'بدون مجری',
+            '، '.join(_case_recipient_names(case)) or '—',
             len(contractors),
             case.opened_date.isoformat() if case.opened_date else '',
             case.closed_date.isoformat() if case.closed_date else '',
@@ -2839,7 +3369,9 @@ def _write_case_summary(worksheet, cases: list, exported_by: str) -> None:
 
     _style_sheet(
         worksheet,
-        [6, 12, 12, 30, 16, 26, 18, 18, 34, 10, 12, 12, 14, 14, 14, 14, 12, 12, 30, 20, 18],
+        [
+            6, 12, 12, 30, 16, 26, 18, 18, 34, 30, 10, 12, 12, 14, 14, 14, 14, 12, 12, 30, 20, 18,
+        ],
     )
 
 
@@ -2851,6 +3383,7 @@ def _write_balance_sheet(worksheet, case) -> None:
             'ردیف',
             'کالا',
             'مجریان (طرف تحویل)',
+            'تحویل‌گیرندگان',
             'واحد',
             'خروج به پروژه',
             'مصرف/نصب',
@@ -2869,11 +3402,25 @@ def _write_balance_sheet(worksheet, case) -> None:
             if label not in labels:
                 labels.append(label)
 
+    recipients_by_part: dict = {}
+    for link in case.order_links.all():
+        recipient = _party_recipient_name(link.order)
+
+        if not recipient:
+            continue
+
+        for line in link.order.lines.all():
+            names = recipients_by_part.setdefault(line.part_id, [])
+
+            if recipient not in names:
+                names.append(recipient)
+
     for index, line in enumerate(_serialize_case_lines(case), start=1):
         values = [
             index,
             line['part_name'],
             '، '.join(contractors_by_part.get(line['pk'], [])) or 'بدون مجری',
+            '، '.join(recipients_by_part.get(line['pk'], [])) or '—',
             line['unit'],
             line['outgoing'],
             line['consumed'],
@@ -2885,7 +3432,7 @@ def _write_balance_sheet(worksheet, case) -> None:
         for column, value in enumerate(values, start=1):
             worksheet.cell(row=index + 1, column=column, value=value)
 
-    _style_sheet(worksheet, [6, 44, 42, 10, 16, 16, 16, 16, 22, 10])
+    _style_sheet(worksheet, [6, 44, 42, 30, 10, 16, 16, 16, 16, 22, 10])
 
 
 def _write_reports_sheet(worksheet, cases: list) -> None:
@@ -2898,6 +3445,7 @@ def _write_reports_sheet(worksheet, cases: list) -> None:
             'مجری',
             'شرکت مجری',
             'سمت مجری',
+            'تحویل گیرنده',
             'شماره گزارش',
             'تاریخ بازدید',
             'بازرس',
@@ -2916,17 +3464,19 @@ def _write_reports_sheet(worksheet, cases: list) -> None:
             if report.order_id:
                 link = _report_contractor_link(report)
                 contractor = link.contractor if link is not None else None
-                contractor_label = _contractor_name(contractor)
+                contractor_label = _order_contractor_label(report.order, link)
                 company_label = _contractor_company_name(contractor)
                 side_label = (
                     _contractor_side(link.role)
                     if link is not None and contractor is not None
                     else ''
                 )
+                recipient_label = _party_recipient_name(report.order)
             else:
                 contractor_label = 'کل پرونده'
                 company_label = ''
                 side_label = ''
+                recipient_label = ''
 
             values = [
                 row - 1,
@@ -2934,6 +3484,7 @@ def _write_reports_sheet(worksheet, cases: list) -> None:
                 contractor_label,
                 company_label,
                 side_label,
+                recipient_label,
                 report.report_number,
                 report.report_date.isoformat() if report.report_date else '',
                 report.reporter_name,
@@ -2947,7 +3498,7 @@ def _write_reports_sheet(worksheet, cases: list) -> None:
                 worksheet.cell(row=row, column=column, value=value)
             row += 1
 
-    _style_sheet(worksheet, [6, 12, 24, 24, 14, 14, 12, 20, 14, 16, 16, 14, 40])
+    _style_sheet(worksheet, [6, 12, 24, 24, 14, 24, 14, 12, 20, 14, 16, 16, 14, 40])
 
 
 def _write_approvals_sheet(worksheet, case) -> None:
@@ -3020,6 +3571,7 @@ def _prefetch_export_cases(queryset):
         'order_links__order__lines__part',
         'order_links__order__take_from',
         'order_links__order__destination',
+        'order_links__order__project_party',
         'order_links__contractor__company',
         'contractors__company',
         'requirements__part',
@@ -3029,6 +3581,7 @@ def _prefetch_export_cases(queryset):
         'contractor_transfers__to_contractor__company',
         'contractor_transfers__created_by',
         'reports__order__project_case_links__contractor__company',
+        'reports__order__project_party',
         'approvals__approved_by',
         'final_approvals__approved_by',
     )

@@ -53,6 +53,13 @@ function ProjectCasePanel({ context }) {
   const [busy, setBusy] = useState(false);
   const [attachCaseId, setAttachCaseId] = useState(null);
   const [attachRole, setAttachRole] = useState(null);
+  const [attachContractor, setAttachContractor] = useState(null);
+  // Names typed on this order: the contractor (مجری) and the recipient
+  // (تحویل گیرنده). They are stored on the order and printed in the Excel
+  // export of the project case.
+  const [party, setParty] = useState({ contractor: '', recipient: '' });
+  const [partyBusy, setPartyBusy] = useState(false);
+  const [partyMessage, setPartyMessage] = useState(null);
 
   const roleLabel = (role) =>
     (lookup?.roles || []).find((r) => r.value === role)?.label || role;
@@ -75,6 +82,10 @@ function ProjectCasePanel({ context }) {
         order: orderR.data.order,
         case: caseR.data.case,
         link: caseR.data.link
+      });
+      setParty({
+        contractor: orderR.data.order.contractor_name || '',
+        recipient: orderR.data.order.recipient_name || ''
       });
       setError(null);
     } catch (err) {
@@ -111,6 +122,16 @@ function ProjectCasePanel({ context }) {
   const attach = async (roleOverride) => {
     const caseId = attachCaseId || (cases || []).find((c) => c.is_open)?.pk;
     const role = roleOverride || attachRole || 'out';
+    const chosenCase = (cases || []).find((c) => String(c.pk) === String(caseId));
+    const contractorOptions = chosenCase?.contractor_options || [];
+    const siteMatch = contractorOptions.find(
+      (item) => String(item.company) === String(data?.order?.site_company_id)
+    );
+    const contractorId =
+      attachContractor &&
+      contractorOptions.some((item) => String(item.pk) === String(attachContractor))
+        ? attachContractor
+        : siteMatch?.pk || contractorOptions[0]?.pk;
 
     if (!caseId) return;
 
@@ -119,7 +140,8 @@ function ProjectCasePanel({ context }) {
     try {
       const response = await api.post(`${BASE}/case/${caseId}/orders/`, {
         order: Number(orderId),
-        role
+        role,
+        contractor: contractorId ? Number(contractorId) : null
       });
 
       if (!response.data.success) {
@@ -134,11 +156,177 @@ function ProjectCasePanel({ context }) {
         `حوالهٔ ${data?.order?.reference || orderId} با نقش «${roleLabel(role)}» ` +
           `به پروندهٔ ${case_?.reference} متصل شد.`
       );
+
+      // The server fills the contractor name from the chosen case executor
+      // when the order carried none, so read the order back.
+      const refreshed = await api.get(`${BASE}/order/${orderId}/`);
+
+      setParty({
+        contractor: refreshed.data.order.contractor_name || '',
+        recipient: refreshed.data.order.recipient_name || ''
+      });
     } catch (err) {
       setMessage(err?.response?.data?.error || 'خطا در اتصال حواله');
     } finally {
       setBusy(false);
     }
+  };
+
+  const saveParty = async () => {
+    setPartyBusy(true);
+    setPartyMessage(null);
+
+    try {
+      const response = await api.post(`${BASE}/order/${orderId}/party/`, {
+        contractor_name: party.contractor,
+        recipient_name: party.recipient
+      });
+
+      if (!response.data.success) {
+        setPartyMessage({
+          kind: 'error',
+          text: response.data.error || 'خطا در ذخیرهٔ نام پیمانکار و تحویل گیرنده'
+        });
+        return;
+      }
+
+      const saved = response.data.party || {};
+
+      setParty({
+        contractor: saved.contractor_name || '',
+        recipient: saved.recipient_name || ''
+      });
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              order: {
+                ...prev.order,
+                contractor_name: saved.contractor_name || '',
+                recipient_name: saved.recipient_name || ''
+              }
+            }
+          : prev
+      );
+      setPartyMessage({ kind: 'ok', text: 'نام پیمانکار و تحویل گیرنده ذخیره شد.' });
+    } catch (err) {
+      setPartyMessage({
+        kind: 'error',
+        text: err?.response?.data?.error || 'خطا در ذخیرهٔ نام پیمانکار و تحویل گیرنده'
+      });
+    } finally {
+      setPartyBusy(false);
+    }
+  };
+
+  // «نام پیمانکار (مجری)» و «نام تحویل گیرنده» — the two fields the warehouse
+  // clerk fills on the goods order. Shown whether or not the order is already
+  // attached to a case.
+  const renderParty = () => {
+    const order = data?.order || {};
+    const editable = Boolean(lookup?.can_edit);
+
+    const note = partyMessage
+      ? h(
+          'div',
+          {
+            style: {
+              marginTop: 6,
+              fontSize: 12,
+              color:
+                partyMessage.kind === 'ok'
+                  ? 'var(--mantine-color-green-6)'
+                  : 'var(--mantine-color-red-light-color)'
+            }
+          },
+          partyMessage.text
+        )
+      : null;
+
+    if (!editable) {
+      return h(
+        'div',
+        { style: { ...cardStyle, marginTop: 12 } },
+        h('div', { style: { fontWeight: 700, marginBottom: 4 } }, 'پیمانکار و تحویل گیرنده'),
+        h(
+          'div',
+          { style: { fontSize: 13 } },
+          `پیمانکار (مجری): ${order.contractor_name || '—'} • تحویل گیرنده: ${
+            order.recipient_name || '—'
+          }`
+        ),
+        h(
+          'div',
+          { style: { fontSize: 11, color: 'var(--mantine-color-dimmed)', marginTop: 4 } },
+          'برای ویرایش، عضو گروه «مدیر انبار» یا «انباردار و اپراتور انبار» باشید.'
+        )
+      );
+    }
+
+    const caseExecutor = data?.link?.contractor_name || '';
+
+    return h(
+      'div',
+      { style: { ...cardStyle, marginTop: 12 } },
+      h(
+        'div',
+        { style: { fontWeight: 700, marginBottom: 4 } },
+        'پیمانکار (مجری) و تحویل گیرنده'
+      ),
+      h(
+        'div',
+        { style: { fontSize: 11, color: 'var(--mantine-color-dimmed)', marginBottom: 8 } },
+        'این دو نام روی همین حواله ثبت می‌شوند و در خروجی اکسل پروندهٔ پروژه نمایش داده می‌شوند.' +
+          (caseExecutor
+            ? ` اگر نام پیمانکار خالی بماند، مجری پرونده («${caseExecutor}») در گزارش درج می‌شود.`
+            : '')
+      ),
+      h(
+        'div',
+        { style: { display: 'grid', gap: 10, gridTemplateColumns: '1fr 1fr' } },
+        h(
+          'div',
+          null,
+          h('div', { style: labelStyle }, 'نام پیمانکار (مجری)'),
+          h('input', {
+            type: 'text',
+            style: selectStyle,
+            value: party.contractor,
+            placeholder: 'نام پیمانکار / مجری',
+            onChange: (event) =>
+              setParty((prev) => ({ ...prev, contractor: event.target.value }))
+          })
+        ),
+        h(
+          'div',
+          null,
+          h('div', { style: labelStyle }, 'نام تحویل گیرنده'),
+          h('input', {
+            type: 'text',
+            style: selectStyle,
+            value: party.recipient,
+            placeholder: 'نام تحویل گیرنده در محل پروژه',
+            onChange: (event) =>
+              setParty((prev) => ({ ...prev, recipient: event.target.value }))
+          })
+        )
+      ),
+      h(
+        'div',
+        { style: { marginTop: 8, display: 'flex', alignItems: 'center', gap: 10 } },
+        h(
+          'button',
+          {
+            type: 'button',
+            style: primaryButton,
+            disabled: partyBusy,
+            onClick: saveParty
+          },
+          partyBusy ? 'در حال ذخیره…' : 'ذخیرهٔ نام‌ها'
+        ),
+        note
+      )
+    );
   };
 
   if (loading) {
@@ -166,6 +354,24 @@ function ProjectCasePanel({ context }) {
     const allowedRoles = order.consume ? ['consume'] : ['out', 'return'];
     const activeRole = attachRole || allowedRoles[0];
     const chosenCaseId = attachCaseId || (openCases[0] ? openCases[0].pk : null);
+    const chosenCase = openCases.find(
+      (item) => String(item.pk) === String(chosenCaseId)
+    );
+    const contractorOptions = chosenCase?.contractor_options || [];
+    const siteMatch = contractorOptions.find(
+      (item) => String(item.company) === String(order.site_company_id)
+    );
+    const activeContractor =
+      attachContractor &&
+      contractorOptions.some((item) => String(item.pk) === String(attachContractor))
+        ? attachContractor
+        : siteMatch?.pk || contractorOptions[0]?.pk || '';
+    const contractorLabel =
+      activeRole === 'return'
+        ? 'مجری تحویل‌دهنده'
+        : activeRole === 'consume'
+          ? 'مجری تحویل‌گیرنده (مصرف‌کننده)'
+          : 'مجری تحویل‌گیرنده';
 
     return h(
       'div',
@@ -222,12 +428,39 @@ function ProjectCasePanel({ context }) {
                     allowedRoles.map((r) => h('option', { key: r, value: r }, roleLabel(r)))
                   )
                 ),
+                contractorOptions.length
+                  ? h(
+                      'div',
+                      null,
+                      h('div', { style: labelStyle }, contractorLabel),
+                      h(
+                        'select',
+                        {
+                          style: selectStyle,
+                          value: activeContractor,
+                          onChange: (event) => setAttachContractor(event.target.value)
+                        },
+                        contractorOptions.map((item) =>
+                          h('option', { key: item.pk, value: item.pk }, item.name)
+                        )
+                      )
+                    )
+                  : h(
+                      'div',
+                      { style: { fontSize: 12, color: 'var(--mantine-color-dimmed)' } },
+                      chosenCase?.has_contractors
+                        ? 'این پرونده مجری فعال ندارد؛ برای اتصال حواله ابتدا مجری را فعال کنید.'
+                        : 'این پرونده هنوز مجری ندارد؛ حواله بدون مجری ثبت می‌شود.'
+                    ),
                 h(
                   'button',
                   {
                     type: 'button',
                     style: primaryButton,
-                    disabled: busy || !chosenCaseId,
+                    disabled:
+                      busy ||
+                      !chosenCaseId ||
+                      (contractorOptions.length > 0 && !activeContractor),
                     onClick: () => attach(activeRole)
                   },
                   busy ? 'در حال اتصال…' : `افزودن حوالهٔ ${roleLabel(activeRole)} به پرونده`
@@ -242,6 +475,7 @@ function ProjectCasePanel({ context }) {
                 : 'برای افزودن حواله به پرونده، باید عضو گروه «مدیر انبار» یا «انباردار و اپراتور انبار» باشید.'
             )
       ),
+      renderParty(),
       h(
         'a',
         { href: '/web/plugin/lad-project/cases', style: { fontSize: 13, fontWeight: 600 } },
@@ -275,7 +509,9 @@ function ProjectCasePanel({ context }) {
         h(
           'div',
           { style: { fontSize: 12, color: 'var(--mantine-color-dimmed)', marginTop: 4 } },
-          `${case_.project_code_label} • بازرس: ${case_.inspector_name}`
+          `${case_.project_code_label} • بازرس: ${case_.inspector_name} • مجریان: ${
+            (case_.contractor_names || []).join('، ') || 'بدون مجری'
+          }`
         )
       ),
       h(
@@ -284,6 +520,9 @@ function ProjectCasePanel({ context }) {
         'پرونده‌های پروژه'
       )
     ),
+
+    // ── Contractor / recipient of this order ────────────────────────────────
+    renderParty(),
 
     // Balance summary
     h(
@@ -302,9 +541,41 @@ function ProjectCasePanel({ context }) {
         'div',
         { style: { fontSize: 12, color: 'var(--mantine-color-dimmed)' } },
         `${order.status_label} • مقدار منتقل شده: ${qty(order.moved)}` +
-          (order.destination ? ` • مقصد: ${order.destination}` : '')
+          (order.destination ? ` • مقصد: ${order.destination}` : '') +
+          (order.site_name
+            ? ` • کارگاه پیمانکار: ${order.site_name} (${order.site_company})`
+            : '') +
+          (currentLink
+            ? ` • مجری: ${currentLink.contractor_name || 'بدون مجری'}${
+                currentLink.contractor_side ? ` (${currentLink.contractor_side})` : ''
+              }`
+            : '')
       )
     ),
+
+    // The destination workshop names its contractor; when the case charges the
+    // order to a different executor, say so instead of hiding it in the report.
+    currentLink &&
+    order.site_company_id &&
+    currentLink.contractor_company &&
+    order.site_company_id !== currentLink.contractor_company
+      ? h(
+          'div',
+          {
+            style: {
+              marginTop: 10,
+              padding: '8px 10px',
+              borderRadius: 6,
+              fontSize: 12,
+              background: 'var(--mantine-color-yellow-light)',
+              color: 'var(--mantine-color-yellow-light-color)'
+            }
+          },
+          `کارگاه این حواله به پیمانکار «${order.site_company}» تعلق دارد، اما حواله ` +
+            `به مجری «${currentLink.contractor_name}» حساب شده است. مقصد حواله یا ` +
+            'مجری آن را اصلاح کنید.'
+        )
+      : null,
 
     // ── Role sections ──────────────────────────────────────────────────────
     [
@@ -387,6 +658,36 @@ function renderRoleSection(props) {
           'table',
           { style: { marginTop: 10, width: '100%', borderCollapse: 'collapse', fontSize: 13 } },
           h(
+            'thead',
+            null,
+            h(
+              'tr',
+              null,
+              [
+                'حواله',
+                'مجری (طرف تحویل)',
+                'تحویل گیرنده',
+                'وضعیت',
+                'مقدار',
+                'مقصد'
+              ].map((title) =>
+                h(
+                  'th',
+                  {
+                    key: title,
+                    style: {
+                      ...tdStyle,
+                      fontSize: 11,
+                      color: 'var(--mantine-color-dimmed)',
+                      fontWeight: 600
+                    }
+                  },
+                  title
+                )
+              )
+            )
+          ),
+          h(
             'tbody',
             null,
             attachedHere.map((item) =>
@@ -394,6 +695,24 @@ function renderRoleSection(props) {
                 'tr',
                 { key: item.reference },
                 h('td', { style: tdStyle }, item.reference),
+                h(
+                  'td',
+                  { style: tdStyle },
+                  h('div', null, item.contractor_name || 'بدون مجری'),
+                  item.contractor_side
+                    ? h(
+                        'div',
+                        {
+                          style: {
+                            fontSize: 10,
+                            color: 'var(--mantine-color-dimmed)'
+                          }
+                        },
+                        item.contractor_side
+                      )
+                    : null
+                ),
+                h('td', { style: tdStyle }, item.recipient_name || '—'),
                 h('td', { style: tdStyle }, item.status_label),
                 h('td', { style: tdStyle }, qty(item.moved)),
                 h(
@@ -453,7 +772,11 @@ function orderForLink(link) {
     reference: link.reference,
     status_label: link.status_label,
     moved: moved,
-    destination: link.destination
+    destination: link.destination,
+    contractor_name: link.contractor_name,
+    contractor_side: link.contractor_side,
+    order_contractor_name: link.order_contractor_name,
+    recipient_name: link.recipient_name
   };
 }
 

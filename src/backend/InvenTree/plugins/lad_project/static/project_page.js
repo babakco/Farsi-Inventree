@@ -401,6 +401,7 @@ function CasesPage({ context }) {
               [
                 'کد',
                 'پروژه',
+                'مجریان',
                 'بازرس',
                 'وضعیت',
                 'خروج',
@@ -451,6 +452,13 @@ function CasesPage({ context }) {
                     { style: { fontSize: 11, color: 'var(--mantine-color-dimmed)' } },
                     item.title
                   )
+                ),
+                h(
+                  'td',
+                  { style: { ...tdStyle, maxWidth: 220, whiteSpace: 'normal' } },
+                  (item.contractor_names || []).length
+                    ? (item.contractor_names || []).join('، ')
+                    : '—'
                 ),
                 h('td', { style: tdStyle }, fa(item.inspector_name)),
                 h(
@@ -702,7 +710,8 @@ function ContractorReportModal({ context, lookup, cases, notify, onClose }) {
             info('پرونده‌ها', qty(totals.case_count)),
             info('تحویل کل', qty(totals.delivered)),
             info('مصرف', qty(totals.consumed)),
-            info('برگشت به انبار', qty(totals.total_returned)),
+            info('برگشت به انبار', qty(totals.returned)),
+            info('انتقال خروجی', qty(totals.transfer_out)),
             info('تراز', qty(totals.balance))
           ),
           h(
@@ -717,7 +726,7 @@ function ContractorReportModal({ context, lookup, cases, notify, onClose }) {
                 h(
                   'tr',
                   null,
-                  ['پرونده', 'مجری', 'تحویل کل', 'مصرف', 'برگشت', 'تراز', 'برنامه'].map(
+                  ['پرونده', 'مجری', 'تحویل کل', 'مصرف', 'برگشت به انبار', 'انتقال خروجی', 'تراز', 'برنامه'].map(
                     (label) => h('th', { key: label, style: thStyle }, label)
                   )
                 )
@@ -733,7 +742,8 @@ function ContractorReportModal({ context, lookup, cases, notify, onClose }) {
                     h('td', { style: tdStyle }, row.display_name),
                     h('td', { style: tdStyle }, qty(row.delivered)),
                     h('td', { style: tdStyle }, qty(row.consumed)),
-                    h('td', { style: tdStyle }, qty(row.total_returned)),
+                    h('td', { style: tdStyle }, qty(row.returned)),
+                    h('td', { style: tdStyle }, qty(row.transfer_out)),
                     h(
                       'td',
                       {
@@ -758,7 +768,7 @@ function ContractorReportModal({ context, lookup, cases, notify, onClose }) {
   );
 }
 
-function ContractorForm({ casePk, contractor, companies, onClose, onSaved, notify, context }) {
+function ContractorForm({ casePk, contractor, companies, defaultPrimary, onClose, onSaved, notify, context }) {
   const h = React.createElement;
   const api = context.api;
   const { useState } = React;
@@ -770,9 +780,24 @@ function ContractorForm({ casePk, contractor, companies, onClose, onSaved, notif
     contact_name: contractor?.contact_name || '',
     phone: contractor?.phone || '',
     notes: contractor?.notes || '',
-    is_primary: Boolean(contractor?.is_primary),
+    is_primary: contractor
+      ? Boolean(contractor.is_primary && contractor.active)
+      : Boolean(defaultPrimary),
     active: contractor ? Boolean(contractor.active) : true
   });
+
+  const companyOptions = (companies || []).slice();
+
+  if (
+    editing &&
+    contractor.company &&
+    !companyOptions.some((item) => String(item.pk) === String(contractor.company))
+  ) {
+    companyOptions.unshift({
+      pk: contractor.company,
+      name: (contractor.company_name || 'شرکت مجری') + ' (غیرفعال)'
+    });
+  }
 
   const change = (field) => (event) => {
     const value =
@@ -785,6 +810,11 @@ function ContractorForm({ casePk, contractor, companies, onClose, onSaved, notif
 
     if (!form.company) {
       notify('انتخاب شرکت مجری الزامی است', 'error');
+      return;
+    }
+
+    if (form.is_primary && !form.active) {
+      notify('مجری غیرفعال نمی‌تواند اصلی باشد', 'error');
       return;
     }
 
@@ -830,7 +860,7 @@ function ContractorForm({ casePk, contractor, companies, onClose, onSaved, notif
             onChange: change('company')
           },
           h('option', { value: '' }, '— انتخاب کنید —'),
-          (companies || []).map((item) =>
+          companyOptions.map((item) =>
             h('option', { key: item.pk, value: item.pk }, item.name)
           )
         )
@@ -933,6 +963,34 @@ function RequirementForm({ casePk, requirement, parts, contractors, onClose, onS
     note: requirement?.note || ''
   });
 
+  const partOptions = (parts || []).slice();
+
+  if (
+    editing &&
+    requirement.part &&
+    !partOptions.some((item) => String(item.pk) === String(requirement.part))
+  ) {
+    partOptions.unshift({
+      pk: requirement.part,
+      name: (requirement.part_name || 'قطعه') + ' (غیرفعال)'
+    });
+  }
+
+  const contractorOptions = (contractors || []).slice();
+
+  if (
+    editing &&
+    requirement.contractor &&
+    !contractorOptions.some(
+      (item) => String(item.pk) === String(requirement.contractor)
+    )
+  ) {
+    contractorOptions.unshift({
+      pk: requirement.contractor,
+      name: (requirement.contractor_name || 'مجری') + ' (غیرفعال)'
+    });
+  }
+
   const change = (field) => (event) =>
     setForm((current) => ({ ...current, [field]: event.target.value }));
 
@@ -993,7 +1051,7 @@ function RequirementForm({ casePk, requirement, parts, contractors, onClose, onS
             onChange: change('part')
           },
           h('option', { value: '' }, '— انتخاب قطعه —'),
-          (parts || []).map((item) =>
+          partOptions.map((item) =>
             h('option', { key: item.pk, value: item.pk }, item.name)
           )
         )
@@ -1010,7 +1068,7 @@ function RequirementForm({ casePk, requirement, parts, contractors, onClose, onS
             onChange: change('contractor')
           },
           h('option', { value: '' }, 'برنامهٔ کل پروژه (بدون مجری)'),
-          (contractors || []).map((item) =>
+          contractorOptions.map((item) =>
             h('option', { key: item.pk, value: item.pk }, item.display_name)
           )
         )
@@ -1432,7 +1490,51 @@ function CaseDetail(props) {
   const [contractorOpen, setContractorOpen] = useState(false);
   const [editingContractor, setEditingContractor] = useState(null);
   const [requirementOpen, setRequirementOpen] = useState(false);
+  const [editingRequirement, setEditingRequirement] = useState(null);
   const [transferOpen, setTransferOpen] = useState(false);
+  // کارگاه هر پیمانکار = همان محلی که در «مقصد» حوالهٔ انتقال انتخاب می‌شود.
+  // این اتصال سراسری است، نه مخصوص همین پرونده.
+  const [sites, setSites] = useState(lookup.contractor_sites || []);
+  const [siteBusy, setSiteBusy] = useState(null);
+
+  const saveContractorSite = async (contractor, value) => {
+    if (!contractor || !contractor.company) return;
+
+    const existing = (sites || []).find(
+      (item) => String(item.company) === String(contractor.company)
+    );
+
+    setSiteBusy(contractor.company);
+
+    try {
+      if (!value) {
+        if (existing) {
+          await api.delete(`${BASE}/contractor-site/${existing.pk}/`);
+          const response = await api.get(`${BASE}/contractor-sites/`);
+          setSites(response.data.sites || []);
+          notify('کارگاه از این پیمانکار جدا شد');
+        }
+      } else if (value === 'create') {
+        const response = await api.post(`${BASE}/contractor-sites/`, {
+          company: contractor.company,
+          create_location: true
+        });
+        setSites(response.data.sites || []);
+        notify(`کارگاه «${response.data.site?.location_name || ''}» ساخته و به پیمانکار وصل شد`);
+      } else {
+        const response = await api.post(`${BASE}/contractor-sites/`, {
+          company: contractor.company,
+          location: Number(value)
+        });
+        setSites(response.data.sites || []);
+        notify('کارگاه پیمانکار ثبت شد');
+      }
+    } catch (err) {
+      notify(err?.response?.data?.error || 'خطا در ثبت کارگاه پیمانکار', 'error');
+    } finally {
+      setSiteBusy(null);
+    }
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -1450,6 +1552,28 @@ function CaseDetail(props) {
   useEffect(() => {
     load();
   }, [load]);
+
+  // Workshop bindings are global reference data, so read them directly instead
+  // of relying on the lookup snapshot taken on the list page.
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadSites = async () => {
+      try {
+        const response = await api.get(`${BASE}/contractor-sites/`);
+
+        if (!cancelled) setSites(response.data.sites || []);
+      } catch (err) {
+        /* optional: the column falls back to «بدون کارگاه» */
+      }
+    };
+
+    loadSites();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [api]);
 
   const apply = (data) => {
     if (data && data.case) setLocal(data.case);
@@ -1648,6 +1772,28 @@ function CaseDetail(props) {
       notify('مجری اصلی تعیین شد');
     } catch (err) {
       notify(err?.response?.data?.error || 'خطا در تعیین مجری اصلی', 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const removeContractor = async (item) => {
+    if (
+      !window.confirm(
+        'مجری «' + item.display_name + '» از این پرونده حذف شود؟ اگر سابقه داشته باشد، سیستم حذف را رد می‌کند.'
+      )
+    ) {
+      return;
+    }
+
+    setBusy(true);
+
+    try {
+      const response = await api.delete(BASE + '/contractor/' + item.pk + '/');
+      apply(response.data);
+      notify('مجری از پرونده حذف شد');
+    } catch (err) {
+      notify(err?.response?.data?.error || 'خطا در حذف مجری', 'error');
     } finally {
       setBusy(false);
     }
@@ -2018,7 +2164,18 @@ function CaseDetail(props) {
               h(
                 'tr',
                 null,
-                ['مجری', 'اصلی', 'تحویل کل', 'مصرف', 'برگشت', 'انتقال ورودی', 'انتقال خروجی', 'تراز', ''].map((title) =>
+                [
+                  'مجری',
+                  'اصلی',
+                  'کارگاه (مقصد حواله)',
+                  'تحویل کل',
+                  'مصرف',
+                  'برگشت به انبار',
+                  'انتقال ورودی',
+                  'انتقال خروجی',
+                  'تراز',
+                  ''
+                ].map((title) =>
                   h('th', { key: title || 'actions', style: thStyle }, title)
                 )
               )
@@ -2033,7 +2190,25 @@ function CaseDetail(props) {
                   h(
                     'td',
                     { style: tdStyle },
-                    h('div', null, item.display_name),
+                    h(
+                      'div',
+                      null,
+                      item.display_name,
+                      item.active
+                        ? null
+                        : h(
+                            'span',
+                            {
+                              style: {
+                                marginInlineStart: 6,
+                                fontSize: 10,
+                                fontWeight: 700,
+                                color: 'var(--mantine-color-red-6)'
+                              }
+                            },
+                            'غیرفعال'
+                          )
+                    ),
                     h(
                       'div',
                       { style: { fontSize: 11, color: 'var(--mantine-color-dimmed)' } },
@@ -2041,9 +2216,61 @@ function CaseDetail(props) {
                     )
                   ),
                   h('td', { style: tdStyle }, item.is_primary ? '★' : '—'),
+                  h(
+                    'td',
+                    { style: tdStyle },
+                    (() => {
+                      const site = (sites || []).find(
+                        (row) => String(row.company) === String(item.company)
+                      );
+                      const workshopLocations = (lookup.locations || []).filter(
+                        (row) => !row.structural
+                      );
+
+                      if (!item.pk || !item.company || !canEdit) {
+                        return h(
+                          'span',
+                          { style: { fontSize: 11, color: 'var(--mantine-color-dimmed)' } },
+                          site ? site.location_path || site.location_name : '—'
+                        );
+                      }
+
+                      const options = [...workshopLocations];
+
+                      if (
+                        site &&
+                        !options.some((row) => String(row.pk) === String(site.location))
+                      ) {
+                        options.push({
+                          pk: site.location,
+                          path: site.location_path || site.location_name,
+                          name: site.location_name
+                        });
+                      }
+
+                      return h(
+                        'select',
+                        {
+                          style: { ...inputStyle, minWidth: 150, fontSize: 11 },
+                          value: site ? String(site.location) : '',
+                          disabled: siteBusy === item.company,
+                          onChange: (event) => saveContractorSite(item, event.target.value)
+                        },
+                        h('option', { value: '' }, '— بدون کارگاه —'),
+                        h('option', { value: 'create' }, '+ ساخت کارگاه جدید'),
+                        options.map((row) =>
+                          h(
+                            'option',
+                            { key: row.pk, value: row.pk },
+                            row.path || row.name
+                          )
+                        )
+                      );
+                    })()
+                  ),
                   h('td', { style: tdStyle }, qty(item.delivered)),
                   h('td', { style: tdStyle }, qty(item.consumed)),
-                  h('td', { style: tdStyle }, qty(item.total_returned)),
+                  h('td', { style: tdStyle }, qty(item.returned)),
                   h('td', { style: tdStyle }, qty(item.transfer_in)),
                   h('td', { style: tdStyle }, qty(item.transfer_out)),
                   h(
@@ -2098,6 +2325,15 @@ function CaseDetail(props) {
                               onClick: () => toggleContractor(item)
                             },
                             item.active ? 'غیرفعال' : 'فعال'
+                          ),
+                          h(
+                            'button',
+                            {
+                              type: 'button',
+                              style: { ...secondaryButton, padding: '2px 6px', fontSize: 11 },
+                              onClick: () => removeContractor(item)
+                            },
+                            'حذف'
                           )
                         )
                       : null
@@ -2131,7 +2367,7 @@ function CaseDetail(props) {
                       h(
                         'tr',
                         null,
-                        ['کالا', 'برنامه', 'خروج', 'انتقال ورودی', 'تحویل کل', 'مصرف', 'برگشت', 'انتقال خروجی', 'تراز', 'باقی برنامه'].map((title) =>
+                        ['کالا', 'برنامه', 'خروج', 'انتقال ورودی', 'تحویل کل', 'مصرف', 'برگشت به انبار', 'انتقال خروجی', 'تراز', 'باقی برنامه'].map((title) =>
                           h('th', { key: title, style: thStyle }, title)
                         )
                       )
@@ -2149,7 +2385,7 @@ function CaseDetail(props) {
                           h('td', { style: tdStyle }, qty(part.transfer_in)),
                           h('td', { style: tdStyle }, qty(part.delivered)),
                           h('td', { style: tdStyle }, qty(part.consumed)),
-                          h('td', { style: tdStyle }, qty(part.total_returned)),
+                          h('td', { style: tdStyle }, qty(part.returned)),
                           h('td', { style: tdStyle }, qty(part.transfer_out)),
                           h('td', { style: tdStyle }, qty(part.balance)),
                           h('td', { style: tdStyle }, qty(part.remaining_plan))
@@ -2176,7 +2412,10 @@ function CaseDetail(props) {
               {
                 type: 'button',
                 style: { ...secondaryButton, padding: '4px 10px', fontSize: 12 },
-                onClick: () => setRequirementOpen(true)
+                onClick: () => {
+                  setEditingRequirement(null);
+                  setRequirementOpen(true);
+                }
               },
               '+ افزودن قلم برنامه'
             )
@@ -2229,6 +2468,18 @@ function CaseDetail(props) {
                       ? h(
                           'div',
                           { style: { display: 'flex', gap: 4 } },
+                          h(
+                            'button',
+                            {
+                              type: 'button',
+                              style: { ...secondaryButton, padding: '2px 6px', fontSize: 11 },
+                              onClick: () => {
+                                setEditingRequirement(item);
+                                setRequirementOpen(true);
+                              }
+                            },
+                            'ویرایش'
+                          ),
                           h(
                             'button',
                             {
@@ -2350,7 +2601,15 @@ function CaseDetail(props) {
               h(
                 'tr',
                 null,
-                ['حواله', 'نقش', 'مجری', 'وضعیت', 'مقدار', ''].map((title) =>
+                [
+                  'حواله',
+                  'نقش',
+                  'مجری (طرف تحویل)',
+                  'تحویل گیرنده',
+                  'وضعیت',
+                  'مقدار',
+                  ''
+                ].map((title) =>
                   h('th', { key: title || 'actions', style: thStyle }, title)
                 )
               )
@@ -2388,28 +2647,64 @@ function CaseDetail(props) {
                   h(
                     'td',
                     { style: tdStyle },
-                    canEdit &&
-                      local.is_open &&
-                      (local.contractors || []).some((item) => item.pk && item.active)
-                      ? h(
-                          'select',
-                          {
-                            style: { ...inputStyle, minWidth: 120 },
-                            value: link.contractor || '',
-                            onChange: (event) => assignLink(link, event.target.value)
-                          },
-                          h('option', { value: '' }, '— بدون مجری —'),
-                          (local.contractors || [])
-                            .filter((item) => item.pk && item.active)
-                            .map((item) =>
-                              h(
-                                'option',
-                                { key: item.pk, value: item.pk },
-                                item.display_name
+                    h(
+                      'div',
+                      null,
+                      canEdit &&
+                        local.is_open &&
+                        (local.contractors || []).some((item) => item.pk && item.active)
+                        ? h(
+                            'select',
+                            {
+                              style: { ...inputStyle, minWidth: 120 },
+                              value: link.contractor || '',
+                              onChange: (event) => assignLink(link, event.target.value)
+                            },
+                            h('option', { value: '' }, '— بدون مجری —'),
+                            (local.contractors || [])
+                              .filter((item) => item.pk && item.active)
+                              .map((item) =>
+                                h(
+                                  'option',
+                                  { key: item.pk, value: item.pk },
+                                  item.display_name
+                                )
                               )
-                            )
+                          )
+                        : link.contractor_name || '—',
+                      link.contractor_side
+                        ? h(
+                            'div',
+                            {
+                              style: {
+                                fontSize: 10,
+                                color: 'var(--mantine-color-dimmed)',
+                                marginTop: 2
+                              }
+                            },
+                            link.contractor_side
+                          )
+                        : null
+                    )
+                  ),
+                  h(
+                    'td',
+                    { style: tdStyle },
+                    h('div', null, link.recipient_name || '—'),
+                    link.order_contractor_name &&
+                      link.order_contractor_name !== link.contractor_name
+                      ? h(
+                          'div',
+                          {
+                            style: {
+                              fontSize: 10,
+                              color: 'var(--mantine-color-dimmed)',
+                              marginTop: 2
+                            }
+                          },
+                          `پیمانکار ثبت‌شده: ${link.order_contractor_name}`
                         )
-                      : link.contractor_name || '—'
+                      : null
                   ),
                   h('td', { style: tdStyle }, link.status_label),
                   h('td', { style: tdStyle }, qty(link.quantity)),
@@ -2453,9 +2748,16 @@ function CaseDetail(props) {
               h(
                 'tr',
                 null,
-                ['کالا', 'واحد', 'خروج', 'مصرف', 'برگشت', 'تراز', 'موجودی واقعی'].map((title) =>
-                  h('th', { key: title, style: thStyle }, title)
-                )
+                [
+                  'کالا',
+                  'مجریان (طرف تحویل)',
+                  'واحد',
+                  'خروج',
+                  'مصرف',
+                  'برگشت',
+                  'تراز',
+                  'موجودی واقعی'
+                ].map((title) => h('th', { key: title, style: thStyle }, title))
               )
             ),
             h(
@@ -2466,6 +2768,13 @@ function CaseDetail(props) {
                   'tr',
                   { key: line.pk },
                   h('td', { style: tdStyle }, line.part_name),
+                  h(
+                    'td',
+                    { style: { ...tdStyle, maxWidth: 260, whiteSpace: 'normal' } },
+                    (line.contractor_names || []).length
+                      ? (line.contractor_names || []).join('، ')
+                      : '—'
+                  ),
                   h('td', { style: tdStyle }, line.unit || '—'),
                   h('td', { style: tdStyle }, qty(line.outgoing)),
                   h('td', { style: tdStyle }, qty(line.consumed)),
@@ -2544,8 +2853,13 @@ function CaseDetail(props) {
                   report.verified_quantity
                 )} • ردشده ${qty(report.rejected_quantity)}` +
                   (report.order_reference
-                    ? ` • حوالهٔ ${report.order_reference}`
-                    : '')
+                    ? ` • حوالهٔ ${report.order_reference} • مجری: ${
+                        report.contractor_name || 'بدون مجری'
+                      }${report.contractor_side ? ` (${report.contractor_side})` : ''}` +
+                      (report.recipient_name
+                        ? ` • تحویل گیرنده: ${report.recipient_name}`
+                        : '')
+                    : ' • مجری: کل پرونده')
               ),
               report.comment
                 ? h('div', { style: { fontSize: 13, marginTop: 4 } }, report.comment)
@@ -2624,6 +2938,9 @@ function CaseDetail(props) {
           casePk: local.pk,
           contractor: editingContractor,
           companies: lookup.companies,
+          defaultPrimary: !(local.contractors || []).some(
+            (item) => item.pk && item.active && item.is_primary
+          ),
           onClose: () => {
             setContractorOpen(false);
             setEditingContractor(null);
@@ -2637,10 +2954,13 @@ function CaseDetail(props) {
     requirementOpen
       ? h(RequirementForm, {
           casePk: local.pk,
-          requirement: null,
+          requirement: editingRequirement,
           parts: lookup.parts,
           contractors: (local.contractors || []).filter((item) => item.pk && item.active),
-          onClose: () => setRequirementOpen(false),
+          onClose: () => {
+            setRequirementOpen(false);
+            setEditingRequirement(null);
+          },
           onSaved: apply,
           notify,
           context
@@ -2680,6 +3000,10 @@ function AddOrderForm(props) {
     activeContractors.length === 1 ? String(activeContractors[0].pk) : ''
   );
   const [busy, setBusy] = useState(false);
+  // Names typed on the order: «نام پیمانکار (مجری)» و «نام تحویل گیرنده».
+  // The contractor name defaults to the chosen executor on the server side.
+  const [contractorName, setContractorName] = useState('');
+  const [recipientName, setRecipientName] = useState('');
 
   const attached = new Set((caseData.links || []).map((link) => link.order));
 
@@ -2697,7 +3021,9 @@ function AddOrderForm(props) {
       const response = await api.post(`${BASE}/case/${caseData.pk}/orders/`, {
         order: order ? Number(order) : null,
         role,
-        contractor: contractor ? Number(contractor) : null
+        contractor: contractor ? Number(contractor) : null,
+        contractor_name: contractorName.trim() || null,
+        recipient_name: recipientName.trim() || null
       });
 
       if (!response.data.success) {
@@ -2736,7 +3062,7 @@ function AddOrderForm(props) {
             { key: item.pk, value: item.pk },
             `${item.reference}${item.consume ? ' — مصرف موجودی' : ''}${
               item.destination ? ' — ' + item.destination : ''
-            }`
+            }${item.recipient_name ? ' — تحویل گیرنده: ' + item.recipient_name : ''}`
           )
         )
       ),
@@ -2767,6 +3093,18 @@ function AddOrderForm(props) {
             )
           )
         : null,
+      h(Field, {
+        label: 'نام پیمانکار (مجری)',
+        value: contractorName,
+        onChange: (e) => setContractorName(e.target.value),
+        hint: 'اگر خالی بماند، نام مجری انتخاب‌شده ثبت می‌شود.'
+      }),
+      h(Field, {
+        label: 'نام تحویل گیرنده',
+        value: recipientName,
+        onChange: (e) => setRecipientName(e.target.value),
+        hint: 'در خروجی اکسل پرونده، ستون «تحویل گیرنده» را پر می‌کند.'
+      }),
       h(
         'div',
         { style: hintStyle },
@@ -2873,7 +3211,8 @@ function ReportForm(props) {
               h(
                 'option',
                 { key: link.pk, value: link.order },
-                `${link.reference} — ${qty(link.quantity)}`
+                `${link.reference} — ${qty(link.quantity)}` +
+                  (link.recipient_name ? ` — تحویل گیرنده: ${link.recipient_name}` : '')
               )
             )
           )

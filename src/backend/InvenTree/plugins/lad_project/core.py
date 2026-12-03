@@ -296,7 +296,22 @@ class LadProjectPlugin(
                 name='api-order-link-delete',
             ),
             path('api/order/<int:pk>/', views.api_order_detail, name='api-order'),
+            path(
+                'api/order/<int:pk>/party/',
+                views.api_order_party,
+                name='api-order-party',
+            ),
             path('api/order/<int:pk>/case/', views.api_order_case, name='api-order-case'),
+            path(
+                'api/contractor-sites/',
+                views.api_contractor_sites,
+                name='api-contractor-sites',
+            ),
+            path(
+                'api/contractor-site/<int:pk>/',
+                views.api_contractor_site_detail,
+                name='api-contractor-site-detail',
+            ),
             path(
                 'api/case/<int:pk>/export/',
                 views.api_case_export,
