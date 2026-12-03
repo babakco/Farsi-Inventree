@@ -12,6 +12,7 @@ Key rules
 * Closing a case requires an explicit approval from a project inspector.
 """
 
+from django.apps import apps as django_apps
 from django.urls import path
 
 from generic.states import TransitionMethod
@@ -32,6 +33,9 @@ import logging
 logger = logging.getLogger('inventree')
 
 PLUGIN_SLUG = 'lad-project'
+
+#: Guard so the Django options cache is only cleared once per process.
+_META_CACHE_CLEARED = False
 
 
 def _models():
@@ -191,7 +195,7 @@ class LadProjectPlugin(
         'تراز کالای هر پروژه: خروج کالا به پروژه، مصرف/نصب در محل، برگشت '
         'مابقی به انبار، و تأیید تراز توسط بازرس پروژه.'
     )
-    VERSION = '2.1.0'
+    VERSION = '2.1.1'
     AUTHOR = 'Lad Telecom'
     WEBSITE = 'https://ladtelecom.com'
 
@@ -223,6 +227,28 @@ class LadProjectPlugin(
     }
 
     TRANSITION_HANDLERS = [ConsumeOrderGuard(), ClosedCaseGuard()]
+
+    def __init__(self, *args, **kwargs):
+        """Clear Django's options cache once the plug-in models are loaded.
+
+        InvenTree imports plug-in models *after* Django's app registry has been
+        populated, so any ``Options`` cache built earlier does not know about
+        the reverse relations these models add (``TransferOrder.project_party``,
+        ``StockLocation.contractor_site``, ...). Without this, a valid query
+        such as ``select_related('order__project_party')`` raises
+        ``FieldError: Invalid field name(s) given in select_related`` in a fresh
+        worker or management command.
+
+        The cache is rebuilt lazily, so clearing it here costs one startup pass
+        and nothing afterwards.
+        """
+        super().__init__(*args, **kwargs)
+
+        global _META_CACHE_CLEARED
+
+        if not _META_CACHE_CLEARED:
+            django_apps.clear_cache()
+            _META_CACHE_CLEARED = True
 
     # --- URLs -------------------------------------------------------------
     def setup_urls(self):
