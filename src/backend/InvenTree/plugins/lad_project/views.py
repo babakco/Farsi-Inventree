@@ -1544,6 +1544,14 @@ def api_case_contractors(request, pk: int):
     if not name:
         name = company.name
 
+    # Check the (case, company, name) uniqueness here: Django's generated
+    # constraint message is unreadable ("... با این پرونده،مجری و مجری / تیم
+    # وجود دارد"), and this is the message the clerk actually sees.
+    if case.contractors.filter(company=company, name=name).exists():
+        return _error(
+            'مجری «{}» از این شرکت قبلاً در همین پرونده ثبت شده است.'.format(name)
+        )
+
     try:
         with transaction.atomic():
             if is_primary:
@@ -1683,6 +1691,21 @@ def api_contractor_detail(request, pk: int):
 
     if not contractor.name:
         contractor.name = contractor.company.name
+
+    # Renaming must not collide with another crew of the same company; report it
+    # in words instead of letting full_clean() emit Django's constraint text.
+    clash = (
+        case.contractors.filter(company=contractor.company, name=contractor.name)
+        .exclude(pk=contractor.pk)
+        .exists()
+    )
+
+    if clash:
+        return _error(
+            'مجری «{}» از این شرکت قبلاً در همین پرونده ثبت شده است.'.format(
+                contractor.name
+            )
+        )
 
     was_primary = contractor.is_primary
     requested_active = bool(payload.get('active', contractor.active))
