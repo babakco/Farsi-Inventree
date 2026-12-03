@@ -1,235 +1,338 @@
-<div dir="rtl" align="right">
+<div align="center">
 
-# 🇮🇷 اینونتوری فارسی — Farsi-Inventree
+<img src="assets/images/logo/inventree.png" width="96" alt="InvenTree" />
 
-نسخهٔ کامل فارسی، راست‌به‌چپ و بومی‌سازی‌شدهٔ **[InvenTree](https://github.com/inventree/inventree)** (نسخهٔ `1.7.2`) برای مدیریت انبار، خرید، تولید و **پرونده‌های پروژه** — با تقویم جلالی، ریال ایران و فونت وزیرمتن.
+<h1>اینونتوری فارسی · Farsi-Inventree</h1>
 
-| | قابلیت |
-|---|---|
-| 🇮🇷 | رابط کاربری تمام‌فارسی و RTL در وب، پنل ادمین و گزارش‌های PDF |
-| 📅 | تقویم جلالی در نمایش، انتخاب‌گر تاریخ و فیلترها |
-| 💰 | واحد پول ریال ایران با قالب‌بندی و تبدیل درجای داده‌ها |
-| 📁 | ماژول «پروندهٔ پروژه»: تراز کالا، مجریان، کارگاه پیمانکار، تأیید بازرس و خروجی اکسل |
-| 🧾 | قالب‌های فارسی گزارش PDF و برچسب QR |
-| 📚 | راهنمای آموزشی وب ۲۷ صفحه‌ای + کتاب PDF ۱۴۰ صفحه‌ای |
+<p><b>سامانهٔ متن‌باز مدیریت انبار، خرید، تولید و پرونده‌های پروژه — کاملاً فارسی، راست‌به‌چپ، با تقویم جلالی و ریال ایران</b></p>
 
-**[📖 معرفی کامل فارسی](README_FA.md)** · **[🚀 راهنمای نصب](contrib/farsi/INSTALL_FA.md)** · **[🖼 تصاویر](README_FA.md#تصاویر)**
+<p align="center">
+  <a href="https://inventree.org"><img src="https://img.shields.io/badge/InvenTree-1.7.2-2f6f4e?style=flat-square" alt="InvenTree 1.7.2" /></a>
+  <a href="https://www.djangoproject.com/"><img src="https://img.shields.io/badge/Django-5.2-0c4b33?style=flat-square&logo=django&logoColor=white" alt="Django 5.2" /></a>
+  <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-19-087ea4?style=flat-square&logo=react&logoColor=white" alt="React 19" /></a>
+  <a href="https://www.postgresql.org/"><img src="https://img.shields.io/badge/PostgreSQL-16-336791?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL 16" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-yellow?style=flat-square" alt="MIT" /></a>
+</p>
+
+<p>
+  <a href="contrib/farsi/INSTALL_FA.md"><b>🚀 راهنمای نصب</b></a> ·
+  <a href="#قابلیت‌ها"><b>✨ قابلیت‌ها</b></a> ·
+  <a href="#ماژول-پروندههای-پروژه"><b>📁 ماژول پروژه</b></a> ·
+  <a href="#تصاویر"><b>🖼 تصاویر</b></a> ·
+  <a href="#مستندات"><b>📚 مستندات</b></a> ·
+  <a href="README_EN.md"><b>🇬🇧 English</b></a>
+</p>
 
 </div>
+
+<div dir="rtl" align="right">
+
+## این پروژه چیست؟
+
+**Farsi-Inventree** یک نسخهٔ بومی‌سازی‌شده و توسعه‌یافتهٔ سامانهٔ متن‌باز [InvenTree](https://github.com/inventree/inventree) (نسخهٔ پایه `1.7.2`) است که برای نیازهای واقعی سازمان‌های ایرانی بازنویسی شده است: رابط کاربری تمام‌فارسی و راست‌به‌چپ، تقویم شمسی، واحد پول ریال، گزارش‌های چاپی فارسی و یک ماژول اختصاصی برای **پرونده‌های پروژه و پیمانکاران** که در InvenTree خام وجود ندارد.
+
+این مخزن نسخهٔ کامل و قابل اجراست — نه فقط یک فایل ترجمه. تمام تغییرات روی شاخهٔ `custom/persian` نگهداری می‌شوند تا دریافت به‌روزرسانی‌های رسمی InvenTree ساده بماند.
+
+> **در یک خط:** InvenTree خام + فارسی‌سازی کامل + تقویم جلالی + ریال + ماژول پروندهٔ پروژه با کنترل تراز کالا.
 
 ---
 
-> The English content below is the upstream InvenTree README, kept for reference. For the Persian edition see **[README_FA.md](README_FA.md)**.
+## چرا این نسخه و نه InvenTree خام؟
 
-<div align="center">
-  <img src="assets/images/logo/inventree.png" alt="InvenTree logo" width="200" height="auto" />
-  <h1>InvenTree</h1>
-  <p>Open Source Inventory Management System </p>
+| موضوع | InvenTree خام | Farsi-Inventree |
+|---|---|---|
+| زبان رابط کاربری | انگلیسی (ترجمهٔ فارسی ناقص) | **فارسی کامل** در فرانت‌اند React، بک‌اند Django و پنل ادمین |
+| چیدمان | چپ‌به‌راست | **راست‌به‌چپ سراسری** (RTL) |
+| فونت | پیش‌فرض سیستم | **وزیرمتن** در وب، فرم‌ها، پنل ادمین و PDF |
+| تاریخ | میلادی | **تقویم جلالی** در نمایش، انتخاب‌گر و فیلترها |
+| واحد پول | دلار | **ریال ایران (IRR)** با قالب‌بندی و تبدیل درجای داده‌ها |
+| گزارش PDF | انگلیسی | **قالب‌های فارسی** برای ۵ نوع سفارش + ۳ برچسب QR |
+| پروندهٔ پروژه | ندارد | **ماژول `lad_project`** با تراز کالا، مجریان، کارگاه‌ها و تأییدیه |
+| آموزش کاربران | مستندات انگلیسی | **راهنمای وب ۲۷ صفحه‌ای + کتاب PDF ۱۴۰ صفحه‌ای فارسی** |
 
-<!-- Badges -->
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/license/MIT)![GitHub tag (latest SemVer)](https://img.shields.io/github/v/tag/inventree/inventree)[![Artifact Hub](https://img.shields.io/endpoint?url=https://artifacthub.io/badge/repository/inventree)](https://artifacthub.io/packages/search?repo=inventree)
-![CI](https://github.com/inventree/inventree/actions/workflows/qc_checks.yaml/badge.svg)
-[![Documentation Status](https://readthedocs.org/projects/inventree/badge/?version=latest)](https://inventree.readthedocs.io/en/latest/?badge=latest)
-![Docker Build](https://github.com/inventree/inventree/actions/workflows/docker.yaml/badge.svg)
-[![Netlify Status](https://api.netlify.com/api/v1/badges/9bbb2101-0a4d-41e7-ad56-b63fb6053094/deploy-status)](https://app.netlify.com/sites/inventree/deploys)
+---
 
-[![OpenSSF Best Practices](https://bestpractices.coreinfrastructure.org/projects/7179/badge)](https://bestpractices.coreinfrastructure.org/projects/7179)
-[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/inventree/InvenTree/badge)](https://securityscorecards.dev/viewer/?uri=github.com/inventree/InvenTree)
-[![Maintainability Rating](https://sonarcloud.io/api/project_badges/measure?project=inventree_InvenTree&metric=sqale_rating)](https://sonarcloud.io/summary/new_code?id=inventree_InvenTree)
+## قابلیت‌ها
 
-[![codecov](https://codecov.io/gh/inventree/InvenTree/graph/badge.svg?token=9DZRGUUV7B)](https://codecov.io/gh/inventree/InvenTree)
-[![Crowdin](https://badges.crowdin.net/inventree/localized.svg)](https://crowdin.com/project/inventree)
-![GitHub commit activity](https://img.shields.io/github/commit-activity/m/inventree/inventree)
-[![Docker Pulls](https://img.shields.io/docker/pulls/inventree/inventree)](https://hub.docker.com/r/inventree/inventree)
+### ۱) فارسی‌سازی کامل و راست‌به‌چپ
 
-[![GitHub Org's stars](https://img.shields.io/github/stars/inventree?style=social)](https://github.com/inventree/InvenTree/)
-[![Twitter Follow](https://img.shields.io/twitter/follow/inventreedb?style=social)](https://twitter.com/inventreedb)
-[![Subreddit subscribers](https://img.shields.io/reddit/subreddit-subscribers/inventree?style=social)](https://www.reddit.com/r/InvenTree/)
-[![Mastdon](https://img.shields.io/badge/dynamic/json?label=Mastodon&query=followers_count&url=https%3A%2F%2Fchaos.social%2Fapi%2Fv1%2Faccounts%2Flookup%3Facct=InvenTree&logo=mastodon&style=social)](https://chaos.social/@InvenTree)
+- ترجمهٔ کامل رابط کاربری React (Lingui) و بک‌اند Django، شامل پیام‌های خطا و برچسب فیلدهای API.
+- ترجمهٔ **۲۷ بخش پنل مدیریت جنگو** با ماژول `InvenTree/admin_l10n.py` — بدون برچسب انگلیسی و بدون آرتیفکت جمع انگلیسی مانند «سفارش خریدs».
+- پشتیبانی از اعداد فارسی/عربی (`۰-۹`، `٠-٩`) و نرمال‌سازی خودکار آن‌ها در فرم‌ها.
+- صفحهٔ ورود اختصاصی و ریسپانسیو با لوگوی سازمان، بدون پرش چیدمان از نمایشگر ۴:۳ تا صفحه‌های عریض.
+- زبان پیش‌فرض `fa` حتی وقتی مرورگر `Accept-Language: en-US` می‌فرستد.
 
-<h4>
-    <a href="https://demo.inventree.org/">View Demo</a>
-  <span> · </span>
-    <a href="https://docs.inventree.org/en/latest/">Documentation</a>
-  <span> · </span>
-    <a href="https://github.com/inventree/InvenTree/issues/new?template=bug_report.md&title=[BUG]">Report Bug</a>
-  <span> · </span>
-    <a href="https://github.com/inventree/InvenTree/issues/new?template=feature_request.md&title=[FR]">Request Feature</a>
-  </h4>
-</div>
+### ۲) تقویم جلالی (شمسی)
 
-<!-- About the Project -->
-## :star2: About the Project
+- تبدیل صحیح UTC به `Asia/Tehran` در بک‌اند (`report/templatetags/jalali.py`).
+- انتخاب‌گر تاریخ جلالی (`JalaliDateInput.tsx`) با ورود دستی، پرش ماه/سال و پشتیبانی از `required` و `disabled`.
+- نمایش جلالی در جداول، جزئیات سفارش‌ها، فیلترها و گزارش‌های PDF.
+- سازگار با سال کبیسه (مثلاً `1403-12-30` در برابر `1404`) و بدون جابه‌جایی یک‌روزهٔ تاریخ در منطقهٔ زمانی تهران.
 
-InvenTree is an open-source Inventory Management System which provides powerful low-level stock control and part tracking. The core of the InvenTree system is a Python/Django database backend which provides an admin interface (web-based) and a REST API for interaction with external interfaces and applications. A powerful plugin system provides support for custom applications and extensions.
+### ۳) ریال ایران (IRR)
 
-Check out [our website](https://inventree.org) for more details.
+- واحد پایهٔ سامانه روی **IRR** تنظیم شده و تمام قیمت‌های ذخیره‌شده در پایگاه داده به ریال تبدیل شده‌اند (نه وابسته به نرخ لحظه‌ای).
+- قالب‌بندی ریال بدون اعشار اضافی در رابط کاربری و گزارش‌ها.
+- نرخ ارز پایه عمداً روی USD نگه داشته شده تا دقت تبدیل دوطرفه حفظ شود؛ تغییر واحد پایه به IRR باعث خطای گردکردن در نرخ معکوس می‌شد.
 
-<!-- Roadmap -->
-### :compass: Roadmap
+### ۴) ماژول پرونده‌های پروژه — `lad_project`
 
-Want to see what we are working on? Check out the [roadmap tag](https://github.com/inventree/InvenTree/issues?q=is%3Aopen+is%3Aissue+label%3Aroadmap) and [horizon milestone](https://github.com/inventree/InvenTree/milestone/42).
+قلب تفاوت این نسخه با InvenTree خام: یک **دفتر تراز کالا برای هر پروژه** — چه کالایی به پروژه رفت، چه مقدار مصرف یا نصب شد، چه مقدار برگشت و تراز نهایی چقدر است — با گردش کار تأیید دومرحله‌ای.
 
-<!-- Integration -->
-### :hammer_and_wrench: Integration
+- **چرخهٔ عمر شش‌وضعیتی:** باز ← در جریان ← در انتظار تأیید بازرس ← تأییدشده ← بسته‌شده (با بازگشایی دلیل‌دار) و لغوشده.
+- **گره‌خوردن به محل انبار:** هر پرونده یک محل پروژهٔ اجباری دارد؛ خروج باید به همان محل برود و مصرف/برگشت از همان محل برداشت شود. موجودی واقعی همان محل با تراز دفتری مقایسه می‌شود.
+- **حواله‌های سه‌نقشی:** خروج به پروژه، مصرف/نصب در پروژه، برگشت به انبار — با اعتبارسنجی نقش، محل و وضعیت حواله.
+- **مجریان و پیمانکاران:** تخصیص چند مجری به یک پرونده، نیازسنجی اقلام هر مجری، انتقال کالا بین مجریان و برنامهٔ تحویل.
+- **کارگاه پیمانکار به‌عنوان مقصد حواله:** هر محل می‌تواند به یک شرکت مجری وصل شود؛ انتخاب آن مقصد یعنی تحویل به همان پیمانکار و مجری به‌صورت خودکار شناسایی می‌شود.
+- **گزارش بازرس و تأیید per-part:** امضا مقدار هر قلم را در لحظهٔ تأیید ذخیره می‌کند؛ جابه‌جایی مقدار بین دو قلم — حتی با جمع کل ثابت — امضا را باطل می‌کند.
+- **دروازهٔ گزارش مصرف:** تا گزارش معتبر بازرس برای یک حوالهٔ مصرف ثبت نشود، آن حواله تراز را باز نمی‌کند و مقدار گزارش از مقدار حواله بیشتر نمی‌شود.
+- **قفل و هم‌زمانی:** تأیید، بستن و بازگشایی داخل تراکنش با `select_for_update`؛ تولید کد پرونده (`PC-…`) با retry روی تداخل.
+- **حذف سخت‌گیرانه:** پروندهٔ دارای حوالهٔ تکمیل‌شده، گزارش یا تأییدیه قابل حذف نیست.
+- **خروجی اکسل:** برگهٔ تراکنش‌ها، خلاصهٔ پرونده‌ها، تراز هر پرونده، گزارش‌های بازرس، تأییدیه‌ها و گزارش تجمیعی مجریان.
+- **API اختصاصی:** همهٔ عملیات از طریق endpointهای پلاگین (JSON) انجام می‌شود، نه دست‌کاری مستقیم مدل‌ها.
 
-InvenTree is designed to be **extensible**, and provides multiple options for **integration** with external applications or addition of custom plugins:
+### ۵) گزارش‌های PDF و برچسب QR فارسی
 
-* [InvenTree API](https://docs.inventree.org/en/latest/api/)
-* [Python module](https://docs.inventree.org/en/latest/api/python/)
-* [Plugin interface](https://docs.inventree.org/en/latest/plugins/)
-* [Third party tools](https://inventree.org/extend/integrate/)
+- پنج قالب گزارش سفارش (خرید، فروش، برگشت، انتقال، ساخت) و سه قالب برچسب QR (قطعه، موجودی، مکان) با فونت وزیرمتن و چیدمان RTL.
+- رندر با WeasyPrint و فونت‌های سیستمی، شامل تاریخ جلالی در سرصفحه و ردیف‌ها.
 
-<!-- TechStack -->
-### :space_invader: Tech Stack
+### ۶) راهنمای آموزشی درون‌برنامه‌ای
 
-<details>
-  <summary>Server</summary>
-  <ul>
-    <li><a href="https://www.python.org/">Python</a></li>
-    <li><a href="https://www.djangoproject.com/">Django</a></li>
-    <li><a href="https://www.django-rest-framework.org/">DRF</a></li>
-    <li><a href="https://django-q.readthedocs.io/">Django Q</a></li>
-    <li><a href="https://docs.allauth.org/">Django-Allauth</a></li>
-  </ul>
-</details>
+- راهنمای وب ۲۷ صفحه‌ای با MkDocs Material (فارسی، RTL، جست‌وجو) که **فقط پس از ورود** و با احراز هویت سمت nginx سرو می‌شود.
+- کتاب PDF ۱۴۰ صفحه‌ای در ۴۳ فصل با ۲۵ تصویر واقعی از رابط کاربری، به‌همراه نسخهٔ وب تک‌صفحه‌ای با نوار پیشرفت مطالعه.
+- پوشش: راه‌اندازی ۹ گیتی از صفر تا تولید، نقش‌ها، SOP روزانه/هفتگی/ماهانه، بستن پروژه، ورود و خروج CSV و اکسل.
 
-<details>
-<summary>Database</summary>
-  <ul>
-    <li><a href="https://www.postgresql.org/">PostgreSQL</a></li>
-    <li><a href="https://www.mysql.com/">MySQL</a></li>
-    <li><a href="https://www.mariadb.org/">MariaDB</a></li>
-    <li><a href="https://www.sqlite.org/">SQLite</a></li>
-    <li><a href="https://redis.io/">Redis</a></li>
-  </ul>
-</details>
+### ۷) استقرار تک‌سروری و جداسازی سرویس‌ها
 
-<details>
-  <summary>Client</summary>
-  <ul>
-    <li><a href="https://react.dev/">React</a></li>
-    <li><a href="https://lingui.dev/">Lingui</a></li>
-    <li><a href="https://reactrouter.com/">React Router</a></li>
-    <li><a href="https://tanstack.com/query/">TanStack Query</a></li>
-    <li><a href="https://github.com/pmndrs/zustand">Zustand</a></li>
-    <li><a href="https://mantine.dev/">Mantine</a></li>
-    <li><a href="https://icflorescu.github.io/mantine-datatable/">Mantine Data Table</a></li>
-    <li><a href="https://codemirror.net/">CodeMirror</a></li>
-  </ul>
-</details>
+- نصب روی Ubuntu 22.04 در کنار سرویس‌های موجود، بدون تداخل: PostgreSQL اختصاصی روی پورت `5433`، nginx سیستم روی `80/443`، Gunicorn روی `127.0.0.1:8000` و worker مبتنی بر `django-q2`.
+- HTTPS با Let's Encrypt، هدایت خودکار HTTP و IP به دامنه، کوکی امن و پشتیبانی `X-Forwarded-Proto`.
+- بکاپ شبانهٔ پایگاه داده و بستهٔ config، به‌همراه runbook بازیابی.
 
-<details>
-<summary>DevOps</summary>
-  <ul>
-    <li><a href="https://hub.docker.com/r/inventree/inventree">Docker</a></li>
-    <li><a href="https://crowdin.com/project/inventree">Crowdin</a></li>
-    <li><a href="https://app.codecov.io/gh/inventree/InvenTree">Codecov</a></li>
-    <li><a href="https://sonarcloud.io/project/overview?id=inventree_InvenTree">SonarCloud</a></li>
-    <li><a href="https://packager.io/gh/inventree/InvenTree">Packager.io</a></li>
-  </ul>
-</details>
+---
 
-<!-- Getting Started -->
-## 	:toolbox: Deployment / Getting Started
+## ماژول پرونده‌های پروژه
 
-There are several options to deploy InvenTree.
+### چرخهٔ عمر پرونده
 
-<div align="center"><h4>
-    <a href="https://docs.inventree.org/en/latest/start/docker/">Docker</a>
-    <span> · </span>
-    <a href="https://inventree.org/digitalocean"><img src="https://www.deploytodo.com/do-btn-blue-ghost.svg" alt="Deploy to DO" width="auto" height="40" /></a>
-    <span> · </span>
-    <a href="https://docs.inventree.org/en/latest/start/install/">Bare Metal</a>
-</h4></div>
-
-Single line install - read [the docs](https://docs.inventree.org/en/latest/start/installer/) for supported distros and details about the function:
-```bash
-wget -qO install.sh https://get.inventree.org && bash install.sh
+```mermaid
+flowchart LR
+    A[باز] --> B[در جریان]
+    B --> C[در انتظار تأیید بازرس]
+    C -->|تأیید بازرس| D[تأییدشده]
+    D -->|تأیید نهایی مدیر| E[بسته‌شده]
+    E -->|بازگشایی با دلیل| B
+    B --> F[لغوشده]
+    C --> F
 ```
 
-Refer to the [getting started guide](https://docs.inventree.org/en/latest/start/install/) for a full set of installation and setup instructions.
+هیچ پرونده‌ای تا زمانی که حواله‌های متصل آن تکمیل یا جدا نشده باشند بسته نمی‌شود؛ و بستن بدون تراز صفرِ تأییدشده ممکن نیست.
 
-<!-- Mobile App -->
-## 	:iphone: Mobile App
+### نقش حواله‌ها در پرونده
 
-InvenTree is supported by a [companion mobile app](https://docs.inventree.org/en/latest/app/) which allows users access to stock control information and functionality.
+| نقش | مسیر کالا | اثر بر تراز |
+|---|---|---|
+| **خروج به پروژه** (`out`) | از انبار مرکزی به محل پروژه | افزایش موجودی پروژه |
+| **مصرف / نصب** (`consume`) | از محل پروژه به مصرف | کاهش موجودی پروژه |
+| **برگشت به انبار** (`return`) | از محل پروژه به انبار | کاهش موجودی پروژه |
 
-<div align="center"><h4>
-    <a href="https://play.google.com/store/apps/details?id=inventree.inventree_app">Android Play Store</a>
-     <span> · </span>
-    <a href="https://apps.apple.com/au/app/inventree/id1581731101#?platform=iphone">Apple App Store</a>
-</h4></div>
+تراز هر قلم جداگانه محاسبه می‌شود؛ «مصرف بدون خروج» تراز منفی می‌سازد و بدون پذیرش صریح مدیر اجازهٔ تأیید نمی‌گیرد.
 
-<!-- Security -->
-## :lock: Code of Conduct & Security Policy
+### API
 
-The InvenTree project team is committed to providing a safe and welcoming environment for all users. Please read our [Code of Conduct](CODE_OF_CONDUCT.md) for more information.
+| مسیر | کار |
+|---|---|
+| `GET/POST /plugin/lad-project/api/cases/` | فهرست و ساخت پرونده |
+| `GET/PATCH/DELETE /plugin/lad-project/api/case/<pk>/` | جزئیات، ویرایش، حذف |
+| `GET/POST /plugin/lad-project/api/case/<pk>/orders/` | اتصال و فهرست حواله‌های پرونده |
+| `GET/POST /plugin/lad-project/api/case/<pk>/contractors/` | مجریان پرونده |
+| `GET/POST /plugin/lad-project/api/case/<pk>/requirements/` | نیازسنجی اقلام مجریان |
+| `GET/POST /plugin/lad-project/api/case/<pk>/transfers/` | انتقال بین مجریان |
+| `POST /plugin/lad-project/api/case/<pk>/reports/` | ثبت گزارش بازرس |
+| `POST /plugin/lad-project/api/case/<pk>/approve/` | تأیید بازرس |
+| `POST /plugin/lad-project/api/case/<pk>/final-approve/` | تأیید نهایی مدیر |
+| `POST /plugin/lad-project/api/case/<pk>/close/` | بستن پرونده |
+| `POST /plugin/lad-project/api/case/<pk>/reopen/` | بازگشایی با دلیل اجباری |
+| `GET/POST /plugin/lad-project/api/contractor-sites/` | کارگاه‌های پیمانکاران |
+| `GET/PATCH /plugin/lad-project/api/order/<pk>/party/` | نام پیمانکار و تحویل‌گیرندهٔ حواله |
+| `GET /plugin/lad-project/api/export/` | خروجی اکسل |
 
-InvenTree is following industry best practices for security. Our security policy is included [in this repo](SECURITY.md). We provide dedicated security pages on [our documentation site](https://docs.inventree.org/en/latest/security/).
+---
 
-<!-- Contributing -->
-## :wave: Contributing
+## نقش‌ها و گردش‌کارها
 
-Contributions are welcomed and encouraged. Please help to make this project even better! Refer to the [contribution page](https://docs.inventree.org/en/latest/develop/contributing/).
+### هفت نقش سازمانی
 
-<!-- Translation -->
-## :scroll: Translation
+| نقش | مسئولیت اصلی |
+|---|---|
+| انباردار | ثبت ورود و خروج، حواله‌ها، موجودی |
+| خرید و تدارکات | تأمین‌کنندگان، سفارش خرید، قیمت |
+| تولید و مهندسی محصول | BOM، دستور ساخت، مسیر تولید |
+| پیمانکار / کنترل کیفی تولید | تحویل به کارگاه، مصرف، برگشت |
+| فروش و پروژه‌ها | سفارش فروش، پروندهٔ پروژه |
+| کنترل کیفیت (QC) | آزمون‌ها، قرنطینه، تأیید کیفیت |
+| مدیر سامانه و راهبر انبار | تنظیمات، کاربران، بستن نهایی پرونده |
 
-Native language translation of the InvenTree web application is [community contributed via crowdin](https://crowdin.com/project/inventree). **Contributions are welcomed and encouraged**.
+دسترسی‌ها بر پایهٔ `RuleSet` اینونتوری تعریف شده‌اند، نه بر پایهٔ سوپریوزر بودن؛ بنابراین می‌توان کاربر انباردار ساخت که به تنظیمات و قیمت تمام‌شده دسترسی نداشته باشد.
 
-<!-- Sponsor -->
-## :money_with_wings: Sponsor
+### گردش‌کارهای پوشش‌داده‌شده
 
-If you use InvenTree and find it to be useful, please consider [sponsoring the project](https://github.com/sponsors/inventree).
+| # | گردش‌کار | مسیر سند |
+|---|---|---|
+| ۱ | خرید و فروش بازرگانی | PO ← ورود ← SO ← خروج |
+| ۲ | تولید داخلی میکروداکت (اکستروژن) | BO + مواد اولیه |
+| ۳ | قالب‌گیری کوپلر توسط پیمانکار | TO + PO ارسال مستقیم + BO |
+| ۴ | ساخت چهارمرحله‌ای کابینت ODC | PO + BO زنجیره‌ای |
+| ۵ | کالای امانی کارفرما (بدون هزینه) | PO صفرریال + SO |
+| ۶ | مصرف مستقیم کارخانه به پروژه | SO از محل تولید |
+| ۷ | انتقال بین انبارها | TO بین قشم، ساری و تهران |
+| ۸ | ابزار سریال‌دار امانی | ROR + پیگیری سریال |
+| ۹ | اقلام مصرفی اجرایی غیرقابل‌برگشت | PO ← TO ← SO |
 
-<!-- Acknowledgments -->
-## :gem: Acknowledgements
+---
 
-We want to acknowledge [PartKeepr](https://github.com/partkeepr/PartKeepr) as a valuable predecessor and inspiration.
-Find a full list of used third-party libraries in the license information dialog of your instance.
+## تصاویر
 
-## :heart: Support
+<table>
+  <tr>
+    <td width="50%"><img src="contrib/farsi/screenshots/project-case-detail.png" alt="جزئیات پروندهٔ پروژه" /><br/><sub><b>پروندهٔ پروژه:</b> تراز کالا، حواله‌ها و تأییدیه‌ها در یک صفحه</sub></td>
+    <td width="50%"><img src="contrib/farsi/screenshots/project-cases.png" alt="فهرست پرونده‌ها" /><br/><sub><b>فهرست پرونده‌ها:</b> وضعیت، مجریان و تراز هر پروژه</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="contrib/farsi/screenshots/executor-report.png" alt="گزارش مجریان" /><br/><sub><b>گزارش مجریان:</b> تحویل، مصرف، برگشت و انتقال هر پیمانکار</sub></td>
+    <td width="50%"><img src="contrib/farsi/screenshots/dashboard.png" alt="داشبورد فارسی" /><br/><sub><b>داشبورد:</b> رابط راست‌به‌چپ با فونت وزیرمتن</sub></td>
+  </tr>
+</table>
 
-<p>This project is supported by the following sponsors:</p>
+---
 
-<p align="center">
-<a href="https://github.com/MartinLoeper"><img src="https://github.com/MartinLoeper.png" width="60px" alt="Martin Löper" /></a>
-<a href="https://github.com/lippoliv"><img src="https://github.com/lippoliv.png" width="60px" alt="Oliver Lippert" /></a>
-<a href="https://github.com/lfg-seth"><img src="https://github.com/lfg-seth.png" width="60px" alt="Seth Smith" /></a>
-<a href="https://github.com/snorkrat"><img src="https://github.com/snorkrat.png" width="60px" alt="" /></a>
-<a href="https://github.com/spacequest-ltd"><img src="https://github.com/spacequest-ltd.png" width="60px" alt="SpaceQuest Ltd" /></a>
-<a href="https://github.com/appwrite"><img src="https://github.com/appwrite.png" width="60px" alt="Appwrite" /></a>
-<a href="https://github.com/PricelessToolkit"><img src="https://github.com/PricelessToolkit.png" width="60px" alt="" /></a>
-<a href="https://github.com/cabottech"><img src="https://github.com/cabottech.png" width="60px" alt="Cabot Technologies" /></a>
-<a href="https://github.com/markus-k"><img src="https://github.com/markus-k.png" width="60px" alt="Markus Kasten" /></a>
-<a href="https://github.com/jefffhaynes"><img src="https://github.com/jefffhaynes.png" width="60px" alt="Jeff Haynes" /></a>
-<a href="https://github.com/dnviti"><img src="https://github.com/dnviti.png" width="60px" alt="Daniele Viti" /></a>
-<a href="https://github.com/Islendur"><img src="https://github.com/Islendur.png" width="60px" alt="Islendur" /></a>
-<a href="https://github.com/Gibeon-NL"><img src="https://github.com/Gibeon-NL.png" width="60px" alt="Gibeon-NL" /></a>
-<a href="https://github.com/Motrac-Research-Engineering"><img src="https://github.com/Motrac-Research-Engineering.png" width="60px" alt="Motrac Research" /></a>
-<a href="https://github.com/trytuna"><img src="https://github.com/trytuna.png" width="60px" alt="Timo Scrappe" /></a>
-<a href="https://github.com/ATLAS2246"><img src="https://github.com/ATLAS2246.png" width="60px" alt="ATLAS2246" /></a>
-<a href="https://github.com/Kedarius"><img src="https://github.com/Kedarius.png" width="60px" alt="Radek Hladik" /></a>
-<a href="https://github.com/CircuitHappy"><img src="https://github.com/CircuitHappy.png" width="60px" alt="CircuitHappy" /></a>
+## پشتهٔ فناوری
 
-</p>
+| لایه | فناوری |
+|---|---|
+| بک‌اند | Python 3.12، Django 5.2، Django REST Framework |
+| فرانت‌اند | React 19، Mantine، Lingui (i18n)، TypeScript |
+| پایگاه داده | PostgreSQL 16 (نمونهٔ اختصاصی روی `:5433`) |
+| صف و کش | Redis + `django-q2` |
+| سرویس‌دهی | Gunicorn + nginx + systemd |
+| گزارش چاپی | WeasyPrint + قالب‌های HTML راست‌به‌چپ |
+| مستندات | MkDocs Material (فارسی و RTL) |
+| تقویم | `jalaali-js` در فرانت‌اند + مبدل پایتونی در بک‌اند |
 
-<p>With ongoing resources provided by:</p>
+---
 
-<p align="center">
-  <a href="https://depot.dev?utm_source=inventree"><img src="https://depot.dev/badges/built-with-depot.svg" alt="Built with Depot" /></a>
-  <a href="https://inventree.org/digitalocean">
-    <img src="https://opensource.nyc3.cdn.digitaloceanspaces.com/attribution/assets/SVG/DO_Logo_horizontal_blue.svg" width="201px" alt="Servers by Digital Ocean">
-  </a>
-  <a href="https://www.netlify.com"> <img src="https://www.netlify.com/v3/img/components/netlify-color-bg.svg" alt="Deploys by Netlify" /> </a>
-  <a href="https://crowdin.com"> <img src="https://crowdin.com/images/crowdin-logo.svg" alt="Translation by Crowdin" /> </a> <br>
-  <a href="https://codspeed.io/inventree/InvenTree?utm_source=badge"><img src="https://img.shields.io/endpoint?url=https://codspeed.io/badge.json" alt="CodSpeed Badge"/></a>
-  <a href="https://flakiness.io/InvenTree/InvenTree"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fflakiness.io%2Fapi%2Fbadge%3Finput%3D%257B%2522badgeToken%2522%253A%2522badge-35mqq5Ht4uL3vGF8lR9P2D%2522%257D" alt="Flakiness Badge"/></a>
-</p>
+## نصب و راه‌اندازی
 
+پیش‌نیاز: Ubuntu 22.04، Python 3.12، Node 22، PostgreSQL 16، Redis.
 
-<!-- License -->
-## :warning: License
+```bash
+git clone -b custom/persian https://github.com/babakco/Farsi-Inventree.git
+cd Farsi-Inventree
+```
 
-Distributed under the [MIT](https://choosealicense.com/licenses/mit/) License. See [LICENSE.txt](https://github.com/inventree/InvenTree/blob/master/LICENSE) for more information.
+سپس راهنمای گام‌به‌گام را دنبال کنید:
+
+👉 **[contrib/farsi/INSTALL_FA.md — راهنمای کامل نصب و استقرار](contrib/farsi/INSTALL_FA.md)**
+
+این راهنما شامل نصب پیش‌نیازها، ساخت پایگاه داده، پیکربندی `config.yaml`، سرویس‌های systemd، nginx و SSL، ثبت گزارش‌های فارسی، بکاپ و به‌روزرسانی است. فایل‌های نمونهٔ استقرار در [`contrib/farsi/deploy/`](contrib/farsi/deploy) قرار دارند.
+
+> ⚠️ این مخزن برای استقرار روی سرور اختصاصی طراحی شده است. اگر نمونهٔ آزمایشی می‌خواهید، پس از نصب، داده‌های نمایشی را با اسکریپت‌های `contrib/farsi/scripts/` بارگذاری کنید.
+
+---
+
+## ساختار مخزن
+
+```text
+Farsi-Inventree/
+├── src/backend/InvenTree/
+│   ├── InvenTree/admin_l10n.py          # فارسی‌سازی پنل ادمین + فونت وزیرمتن
+│   ├── report/templatetags/jalali.py    # فیلترهای تقویم جلالی برای گزارش‌ها
+│   └── plugins/lad_project/             # ماژول پرونده‌های پروژه و پیمانکاران
+│       ├── models.py                    # پرونده، مجری، کارگاه، گزارش، تأییدیه
+│       ├── views.py                     # API و اعتبارسنجی‌ها
+│       ├── core.py                      # گاردهای گذار وضعیت و رویدادها
+│       ├── static/                      # رابط کاربری پرونده و پنل حواله
+│       └── migrations/                  # ۰۰۰۱ تا ۰۰۰۶
+├── src/frontend/src/
+│   ├── functions/jalali.ts              # تبدیل و قالب‌بندی تاریخ جلالی
+│   ├── components/forms/fields/JalaliDateInput.tsx
+│   └── pages/Auth/Layout.tsx            # صفحهٔ ورود فارسی و ریسپانسیو
+├── contrib/farsi/
+│   ├── INSTALL_FA.md                    # راهنمای نصب
+│   ├── deploy/                          # نمونهٔ config.yaml، nginx و systemd
+│   ├── reports/                         # قالب‌های PDF و برچسب QR فارسی
+│   ├── screenshots/                     # تصاویر این README
+│   └── scripts/                         # اسکریپت‌های راه‌اندازی و دادهٔ نمایشی
+└── assets/                              # لوگو و تصاویر پروژهٔ بالادست
+```
+
+---
+
+## آزمون و کیفیت
+
+ماژول پروندهٔ پروژه با یک هارنس آزمون سناریومحور روی **کلون پایگاه دادهٔ تولید** سنجیده شده است (هیچ دادهٔ عملیاتی تغییر نکرده). همهٔ سناریوها از طریق endpointهای واقعی پلاگین و موتور واقعی حوالهٔ InvenTree اجرا می‌شوند — بدون mock.
+
+| دامنه | سنجه | نتیجه |
+|---|---|---|
+| احراز هویت و دسترسی | ۷ | ✅ |
+| ساخت و ویرایش پرونده | ۱۷ | ✅ |
+| اتصال حواله و اعتبارسنجی نقش | ۲۴ | ✅ |
+| تراز چندموجی (خروج، مصرف، برگشت) | ۱۱ | ✅ |
+| دروازهٔ گزارش بازرس | ۱۰ | ✅ |
+| مغایرت اقلام، تراز منفی، مغایرت موجودی | ۱۲ | ✅ |
+| چرخهٔ تأیید، بستن، بازگشایی، حذف | ۱۹ | ✅ |
+| مجریان، برنامهٔ تحویل، انتقال | ۲۸ | ✅ |
+| رویدادها و گاردهای گذار وضعیت | ۶ | ✅ |
+| فهرست، lookup و خروجی اکسل | ۱۳ | ✅ |
+| **جمع** | **۱۴۸** | **۱۴۸ PASS / ۰ FAIL** |
+
+---
+
+## مستندات
+
+| سند | محتوا |
+|---|---|
+| [`contrib/farsi/INSTALL_FA.md`](contrib/farsi/INSTALL_FA.md) | نصب، استقرار، SSL، بکاپ و به‌روزرسانی |
+| [`contrib/farsi/deploy/`](contrib/farsi/deploy) | نمونهٔ `config.yaml`، سرویس‌های systemd و پیکربندی nginx |
+| [`contrib/farsi/reports/`](contrib/farsi/reports) | قالب‌های HTML گزارش PDF و برچسب QR فارسی |
+| [`contrib/farsi/scripts/`](contrib/farsi/scripts) | اسکریپت‌های راه‌اندازی، دادهٔ نمایشی و ثبت گزارش‌ها |
+| راهنمای وب `/rahnama/` | آموزش گام‌به‌گام کاربران، فقط روی نمونهٔ نصب‌شده و پس از ورود |
+
+> مستندات عملیاتی تفصیلی (یادداشت‌های فنی پروندهٔ پروژه، سناریوهای آزمون و رویهٔ به‌روزرسانی) جدا از این مخزن و همراه با استقرار سازمانی نگهداری می‌شود.
+
+---
+
+## همگام‌سازی با مخزن اصلی
+
+این مخزن یک fork از `inventree/InvenTree` است. برای دریافت تغییرات رسمی بدون از دست دادن بومی‌سازی:
+
+```bash
+git remote add upstream https://github.com/inventree/InvenTree.git
+git fetch upstream
+git checkout custom/persian
+git rebase upstream/stable     # یا merge، بسته به سیاست شما
+```
+
+پیش از rebase از پایگاه داده و شاخه بکاپ بگیرید و پس از آن `manage.py migrate` و `compilemessages -l fa` را اجرا کنید.
+
+---
+
+## محدودیت‌ها و نقشهٔ راه
+
+- جمع عددی اقلام با واحدهای متفاوت (متر + عدد) در یک ستون نمایش داده می‌شود؛ جدول per-part واحد هر قلم را جدا نشان می‌دهد. تصمیم دربارهٔ «جمع بر اساس واحد» نیازمند تعریف کسب‌وکار است.
+- تطبیق موجودی فقط موجودی دقیق محل پروژه را می‌شمارد، نه زیرمحل‌ها؛ فرض بر اختصاص یک محل مشخص به هر پروژه است.
+- جدول تاریخچهٔ کامل تغییرات (audit trail) وجود ندارد؛ فقط دلیل بازگشایی و snapshot تأییدیه‌ها ذخیره می‌شود.
+- نسخهٔ فعلی برای استقرار تک‌سروری بهینه شده است؛ پیکربندی خوشه‌ای یا چندنمونه‌ای آزمون نشده است.
+
+---
+
+## مجوز و اعتبار
+
+- این پروژه بر پایهٔ [InvenTree](https://github.com/inventree/inventree) ساخته شده که تحت مجوز **MIT** منتشر می‌شود؛ بخش‌های افزوده‌شده نیز با همان مجوز منتشر می‌شوند و فایل [`LICENSE`](LICENSE) مخزن بالادست حفظ شده است.
+- حق نشر InvenTree متعلق به مشارکت‌کنندگان آن پروژه است.
+- بومی‌سازی فارسی، ماژول پروندهٔ پروژه و مستندات آموزشی توسط [@babakco](https://github.com/babakco) توسعه داده شده است.
+
+</div>
+
+<div align="center">
+<sub>ساخته‌شده برای انبارها و پروژه‌هایی که با تقویم شمسی و ریال کار می‌کنند.</sub>
+</div>
